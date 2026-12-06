@@ -68,3 +68,15 @@ test("keeps documentation navigation and interactions usable", async ({ page }) 
   }));
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
 });
+
+test("explains metadata-only availability and the browser path", async ({ page }) => {
+  await page.goto("/docs");
+  const reference = page.locator("#availability-api");
+  await expect(reference).toContainText("slotsPending:true");
+  await expect(reference).toContainText("availability is unknown, not zero or full");
+  await expect(reference).toContainText("sf_tennis_find_slots");
+  await expect(reference).toContainText("WebMCP-enabled browser");
+  await expect(reference).toContainText("Per-court rec.us failures");
+  await expect(reference).toContainText("metadata timestamp");
+  await expect(page.locator("#examples")).not.toContainText("for live slots and");
+});

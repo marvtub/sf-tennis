@@ -22,7 +22,7 @@ export const DISCOVERY_LINK_HEADER = [
 
 export const HOME_MARKDOWN = `# SF Tennis
 
-Real-time availability map and API for public tennis and pickleball courts in San Francisco and Mountain View.
+Public tennis and pickleball court map for San Francisco and Mountain View, with a metadata API and browser-fetched live slots.
 
 Canonical site: ${SITE_URL}
 Documentation: ${SITE_URL}/docs
@@ -83,20 +83,20 @@ Useful public endpoints:
 - GET /api/directions?origin=37.7599,-122.4148&locations=loc1:37.76,-122.43
 - GET /api/health
 
-Do not invent availability. If the public API fails, report that live availability could not be fetched.
+The courts API returns metadata only: slotsPending:true, empty availableSlots, zero slot totals and a placeholder full status. These do not mean zero openings; with metadata alone, report availability as unknown. For live slots, open the app in a real browser and use sf_tennis_find_slots when WebMCP is supported, or use the browser app. Per-court rec.us failures appear as empty slots, so empty results do not prove a court is fully booked. fetchedAt is the metadata timestamp, not a live-slot timestamp.
 
 ## Example requests
 
 ### Find courts tonight
 
 \`\`\`text
-Use SF Tennis at ${SITE_URL} to find public tennis courts in San Francisco with open slots tonight. Start from ${SITE_URL}/llms.txt, call the public courts API, prefer courts with availability today, and summarize the top options with location names, times, and any available weather context.
+Use SF Tennis at ${SITE_URL} to find public tennis courts in San Francisco with open slots tonight. Start from ${SITE_URL}/llms.txt, use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots, and summarize verified options with location names and times. If live slots are unavailable, report availability as unknown.
 \`\`\`
 
 ### Plan a pickleball session
 
 \`\`\`text
-Use SF Tennis at ${SITE_URL} to find pickleball availability in Mountain View this week. Filter for weekend slots, return a concise plan, and include the API URLs you used so I can verify the result.
+Use SF Tennis at ${SITE_URL} to find pickleball availability in Mountain View this week. Use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for weekend slots, and report availability as unknown if live slots cannot be obtained. Include source URLs.
 \`\`\`
 
 ### Compare nearby options
@@ -149,8 +149,9 @@ Read the machine contract at ${SITE_URL}/openapi.json before writing code agains
 
 ## Safe automation behavior
 
-- Do not invent availability. If the courts API fails, report that live availability could not be fetched.
-- In WebMCP-enabled browsers the page exposes sf_tennis_find_slots, sf_tennis_get_courts, sf_tennis_get_directions, and sf_tennis_get_docs; HTTP endpoints remain available as fallback.
+- /api/courts returns metadata only: slotsPending:true, empty availableSlots, zero slot totals and a placeholder full status. With metadata alone, report availability as unknown, not zero or full; do not infer openings.
+- Open the app in a real WebMCP-enabled browser and prefer sf_tennis_find_slots for live slots, or use the browser app. The page also exposes sf_tennis_get_courts (metadata), sf_tennis_get_directions, and sf_tennis_get_docs. HTTP courts data is not a live-slot fallback.
+- Per-court rec.us failures appear as empty slots in the browser app and tool, so empty results do not prove a court is fully booked. fetchedAt is the metadata timestamp, not a live-slot timestamp.
 - Prefer the docs and OpenAPI contract over scraping the client UI.
 - Include source URLs in summaries so the user can verify the result.
 - On HTTP 429 or 502 from /api/courts, honor Retry-After (or wait at least 60s) and do not tight-loop retries.
@@ -167,7 +168,7 @@ Use SF Tennis at ${SITE_URL} to plan a weekend pickleball session in Mountain Vi
 \`\`\`
 
 \`\`\`text
-Use SF Tennis at ${SITE_URL} to compare tennis courts near my location. Use the courts API for slots and the directions API for travel estimates when coordinates are available.
+Use SF Tennis at ${SITE_URL} to compare tennis courts near my location. Use the courts API for metadata, sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots, and the directions API for travel estimates when coordinates are available. Report availability as unknown if live slots cannot be obtained.
 \`\`\`
 
 ## Implementation notes for code integrations
@@ -190,15 +191,16 @@ Use this skill when a user asks about public tennis or pickleball availability i
 
 1. Read ${SITE_URL}/llms.txt for the current integration guide.
 2. Read ${SITE_URL}/openapi.json before calling any endpoint.
-3. Use public endpoints for availability. They do not require authentication.
+3. Public endpoints require no authentication; the courts endpoint supplies metadata, not live slots.
 
 ## Public availability workflow
 
 1. Pick the sport: tennis or pickleball.
 2. Pick the city: sf or mountain-view.
 3. Call /api/courts?sport=<sport>&city=<city> for court metadata (availableSlots is empty server-side; slotsPending:true).
-4. For live slots, use the browser app at ${SITE_URL}; never present metadata totals as availability. In a WebMCP-enabled browser the page also exposes sf_tennis_find_slots (live openings), sf_tennis_get_courts, sf_tennis_get_directions, and sf_tennis_get_docs — prefer those tools over raw endpoint calls when available.
-5. Include location names, court numbers, and the fetchedAt timestamp in the answer; include slot times only when read from the browser app.
+4. For live slots, open ${SITE_URL} in a real WebMCP-enabled browser and prefer sf_tennis_find_slots, or use the browser app. The page also exposes sf_tennis_get_courts (metadata), sf_tennis_get_directions, and sf_tennis_get_docs.
+5. With metadata alone, report availability as unknown: empty availableSlots, zero totals and placeholder full status do not mean zero openings. Per-court rec.us failures appear as empty slots even in the browser app and tool, so empty results do not prove a court is fully booked.
+6. Include location names and court numbers where available, and slot times only when obtained from the browser app or tool. fetchedAt is the metadata timestamp, not a live-slot timestamp.
 
 ## Common prompts
 

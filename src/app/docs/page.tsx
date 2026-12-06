@@ -81,15 +81,15 @@ const screenshots = [
 const examples = [
   {
     title: "Find courts tonight",
-    text: `Use SF Tennis at ${SITE_URL} to find open tennis courts in San Francisco tonight. Start with ${SITE_URL}/llms.txt, then call ${SITE_URL}/api/courts?sport=tennis&city=sf. Prefer courts with slots today and include the source URL.`,
+    text: `Use SF Tennis at ${SITE_URL} to find open tennis courts in San Francisco tonight. Start with ${SITE_URL}/llms.txt, then use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots. If unavailable, report availability as unknown; include the source URL.`,
   },
   {
     title: "Plan a pickleball session",
-    text: `Use SF Tennis at ${SITE_URL} to plan a weekend pickleball session in Mountain View. Use the public courts API, return the best courts and time windows, and include the API URL used.`,
+    text: `Use SF Tennis at ${SITE_URL} to plan a weekend pickleball session in Mountain View. Use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots; report availability as unknown if unavailable. Include the source URL.`,
   },
   {
     title: "Compare nearby options",
-    text: `Use SF Tennis at ${SITE_URL} to compare tennis courts near my location. Use ${SITE_URL}/api/courts for live slots and ${SITE_URL}/api/directions for walking and driving estimates when coordinates are available.`,
+    text: `Use SF Tennis at ${SITE_URL} to compare tennis courts near my location. Use ${SITE_URL}/api/courts for metadata, sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots, and ${SITE_URL}/api/directions for walking and driving estimates when coordinates are available. Report availability as unknown if live slots are unavailable.`,
   },
 ];
 
@@ -124,11 +124,11 @@ const discoveryLinks = [
 const endpointGroups = [
   {
     id: "availability-api",
-    title: "Availability API",
+    title: "Court metadata API",
     description:
-      "Use this when you need court names, locations, slot counts, and available times.",
+      "The courts API returns metadata only: slotsPending:true, empty availableSlots, zero slot totals and a placeholder full status. With metadata alone, availability is unknown, not zero or full. For live slots, open the app in a real WebMCP-enabled browser and prefer sf_tennis_find_slots, or use the browser app. Per-court rec.us failures appear as empty slots, so empty results do not prove a court is fully booked. fetchedAt is the metadata timestamp, not a live-slot timestamp.",
     endpoints: [
-      ["GET", "/api/courts?sport=tennis&city=sf", "Court availability by sport and city."],
+      ["GET", "/api/courts?sport=tennis&city=sf", "Court metadata by sport and city."],
       ["GET", "/api/health", "Simple service health check."],
     ],
   },
@@ -215,7 +215,7 @@ export default function DocsPage() {
             id="api"
             eyebrow="Reference"
             title="Public API"
-            description="The API is intentionally small: live slots, travel estimates, and a health check."
+            description="The API provides court metadata, travel estimates, and a health check. Live slots are fetched in the browser."
           >
             <div className="space-y-10">
               {endpointGroups.map((group) => (
@@ -237,7 +237,7 @@ export default function DocsPage() {
             id="safety"
             eyebrow="Use safely"
             title="Good behavior"
-            description="The data is public, but it is still live availability. Keep answers grounded in what the API returns."
+            description="Keep answers grounded in the data source and report unknown availability when live slots cannot be obtained."
           >
             <ul className="space-y-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
               <li>Report unavailable live data instead of guessing.</li>
