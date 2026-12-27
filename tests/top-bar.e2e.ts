@@ -8,13 +8,18 @@ test("Berlin links to real calendars without reporting empty live slots", async 
   await page.route("**/api/directions?**", (route) => route.fulfill({ json: { travelTimes: [] } }));
   await page.goto("/?city=berlin&sport=tennis");
   const sport = page.getByRole("combobox", { name: "Sport" });
-  await expect(page.getByRole("link", { name: /^Book / })).toHaveCount(5);
+  await expect(page.getByRole("link", { name: /^Book / })).toHaveCount(16);
+  await expect(page.getByText("16 venues · 67 courts")).toBeVisible();
   await expect(page.getByRole("link", { name: /Book Tennisfreunde/ })).toHaveAttribute(
     "href",
     "https://tennisfreunde.ebusy.de/court-module/4"
   );
   await sport.selectOption("padel");
-  await expect(page.getByRole("link", { name: /^Book / })).toHaveCount(4);
+  await expect(page.getByRole("link", { name: /^Book / })).toHaveCount(18);
+  await expect(page.getByText("18 venues · 106 courts")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Indoor only" }).check();
+  await expect(page.getByText("8 venues · 46 indoor courts")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Book BeachMitte/ })).toHaveCount(0);
   await page.getByRole("button", { name: /Padel Berlin Ostkreuz/ }).click();
   await expect(page.getByRole("link", { name: "Book on Playtomic ↗" })).toHaveAttribute(
     "href",

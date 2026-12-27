@@ -210,11 +210,13 @@ const openapi = {
           booking: {
             type: "object",
             description: "For external venues use this calendar. Empty courts and zero totals do not indicate availability.",
-            required: ["provider", "url", "setting"],
+            required: ["provider", "url", "setting", "courtCount"],
             properties: {
               provider: { type: "string" },
               url: { type: "string", format: "uri" },
               setting: { type: "string" },
+              courtCount: { type: "integer", minimum: 1, description: "Listed seasonal courts, not current openings." },
+              indoorCount: { type: "integer", minimum: 1, description: "Indoor subset for mixed venues." },
             },
           },
         },

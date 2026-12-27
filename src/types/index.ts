@@ -55,7 +55,13 @@ export interface CourtLocation {
   courts: Court[];
   // Computed
   availabilityStatus: "available" | "later" | "full" | "external";
-  booking?: { url: string; provider: string; setting: string };
+  booking?: {
+    url: string;
+    provider: string;
+    setting: string;
+    courtCount: number;
+    indoorCount?: number; // Only needed for mixed indoor/outdoor venues.
+  };
   totalSlotsToday: number;
   totalSlotsWeek: number;
 }

@@ -31,15 +31,20 @@ export function LocationList({
 }: LocationListProps) {
   const [sort, setSort] = useState<SortMode>("distance");
   const [search, setSearch] = useState("");
+  const [indoorOnly, setIndoorOnly] = useState(false);
+  const external = Boolean(courts[0]?.booking);
+
+  function courtCount({ booking }: CourtLocation) {
+    if (!booking) return 0;
+    return indoorOnly ? booking.indoorCount ?? booking.courtCount : booking.courtCount;
+  }
 
   const filteredAndSorted = useMemo(() => {
     const q = search.toLowerCase().trim();
-    const filtered = q
-      ? courts.filter(
-          (c) =>
-            (c.name ?? "").toLowerCase().includes(q) || (c.address ?? "").toLowerCase().includes(q)
-        )
-      : courts;
+    const filtered = courts.filter((c) => {
+      if (indoorOnly && c.booking?.setting === "Outdoor") return false;
+      return !q || (c.name ?? "").toLowerCase().includes(q) || (c.address ?? "").toLowerCase().includes(q);
+    });
 
     return [...filtered].sort((a, b) => {
       if (sort === "name") {
@@ -53,7 +58,8 @@ export function LocationList({
       const bDist = travelTimes.get(b.id)?.walking?.durationMinutes ?? 999;
       return aDist - bDist;
     });
-  }, [courts, search, sort, travelTimes]);
+  }, [courts, search, sort, travelTimes, indoorOnly]);
+  const total = filteredAndSorted.reduce((sum, venue) => sum + courtCount(venue), 0);
 
   return (
     <div className="mx-auto flex h-full max-w-3xl flex-col bg-gray-50">
@@ -97,17 +103,21 @@ export function LocationList({
           <SortButton active={sort === "name"} onClick={() => setSort("name")}>
             A–Z Name
           </SortButton>
-          <span className="ml-auto text-xs text-gray-400">
-            {filteredAndSorted.length} {courts[0]?.booking ? "venue" : "court"}
-            {filteredAndSorted.length !== 1 && "s"}
-          </span>
+          {external && (
+            <label className="ml-auto flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={indoorOnly} onChange={(e) => setIndoorOnly(e.target.checked)} />
+              Indoor only
+            </label>
+          )}
         </div>
-        {courts[0]?.booking && (
-          <p className="text-xs text-gray-600">
-            Book opens the venue’s calendar.
-            {fromCityCenter && " Travel times are from the city center."}
-          </p>
-        )}
+        <div className="flex flex-wrap items-baseline justify-between gap-1 text-xs text-gray-500">
+          <strong aria-live="polite" className="text-gray-800">
+            {filteredAndSorted.length} venue{filteredAndSorted.length !== 1 && "s"}
+            {external && ` · ${total} ${indoorOnly ? "indoor " : ""}court${total === 1 ? "" : "s"}`}
+          </strong>
+          {external && <span>{fromCityCenter ? "Travel from city center" : "Travel from your location"}</span>}
+        </div>
+        {external && <p className="text-xs text-gray-500">Court counts are seasonal. Use Book for current times and prices.</p>}
       </div>
 
       {/* Court list */}
@@ -173,7 +183,9 @@ export function LocationList({
                             </span>
                           )}
                           {court.booking ? (
-                            <span className="text-indigo-700">{court.booking.setting}</span>
+                            <span className="text-indigo-700">
+                              {courtCount(court)} court{courtCount(court) !== 1 && "s"} · {indoorOnly ? "Indoor" : court.booking.setting}
+                            </span>
                           ) : (
                             <>
                               <span

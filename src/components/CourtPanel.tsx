@@ -52,7 +52,8 @@ export function CourtPanel({
       <div className="px-4 py-3 border-b">
         {booking ? (
           <p className="text-sm mb-2">
-            <strong>{booking.setting}</strong> · Check times and prices on {booking.provider}.
+            <strong>{booking.courtCount} courts · {booking.setting}</strong>
+            <br />Check times and prices on {booking.provider}.
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-2 text-center text-sm mb-3">
