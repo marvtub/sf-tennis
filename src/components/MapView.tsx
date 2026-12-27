@@ -17,6 +17,9 @@ interface MapViewProps {
   travelTimes: Map<string, TravelTime>;
   mapboxToken: string;
   userLocation: UserLocation;
+  focusUser?: boolean;
+  locateId?: number;
+  indoorOnly?: boolean;
   city: CityId;
 }
 
@@ -27,48 +30,24 @@ export function MapView({
   travelTimes,
   mapboxToken,
   userLocation,
+  focusUser = true,
+  locateId = 0,
+  indoorOnly = false,
   city,
 }: MapViewProps) {
   const cityConfig = CITIES[city] ?? CITIES[DEFAULT_CITY];
-  const [viewState, setViewState] = useState({
-    latitude: userLocation.isDefault ? cityConfig.lat : userLocation.lat,
-    longitude: userLocation.isDefault ? cityConfig.lng : userLocation.lng,
-    zoom: cityConfig.zoom,
-  });
-
-  // Re-center whenever geolocation resolves to a new position.
-  const [lastCenteredLocation, setLastCenteredLocation] = useState(
-    userLocation.isDefault
-      ? null
-      : { lat: userLocation.lat, lng: userLocation.lng }
-  );
-  const hasNewResolvedLocation =
-    !userLocation.isDefault &&
-    (lastCenteredLocation === null ||
-      lastCenteredLocation.lat !== userLocation.lat ||
-      lastCenteredLocation.lng !== userLocation.lng);
-  if (hasNewResolvedLocation) {
-    setViewState((prev) => ({
-      ...prev,
-      latitude: userLocation.lat,
-      longitude: userLocation.lng,
-    }));
-    setLastCenteredLocation({ lat: userLocation.lat, lng: userLocation.lng });
-  }
-
-  // Re-center when city changes. This runs last so a simultaneous city change
-  // keeps the newly selected city in view.
-  const [lastCity, setLastCity] = useState(city);
-  if (city !== lastCity) {
-    const c = CITIES[city] ?? CITIES[DEFAULT_CITY];
-    setViewState((prev) => ({
-      ...prev,
-      latitude: c.lat,
-      longitude: c.lng,
-      zoom: c.zoom,
-    }));
-    setLastCity(city);
-  }
+  const showUser = focusUser && !userLocation.isDefault;
+  const center = showUser ? userLocation : cityConfig;
+  // Panning is local to this target. Each Locate tap resets it, even if the
+  // browser supplies exactly the same coordinates as the previous fix.
+  const target = `${city}:${center.lat}:${center.lng}:${locateId}`;
+  const [pan, setPan] = useState<{ target: string; view: { latitude: number; longitude: number; zoom: number } }>();
+  if (pan && pan.target !== target) setPan(undefined);
+  const viewState = pan?.target === target ? pan.view : {
+    latitude: center.lat,
+    longitude: center.lng,
+    zoom: showUser && locateId ? Math.max(cityConfig.zoom, 12) : cityConfig.zoom,
+  };
 
   const handleMapClick = useCallback(() => {
     onSelectCourt(null);
@@ -85,7 +64,7 @@ export function MapView({
   return (
     <Map
       {...viewState}
-      onMove={(evt) => setViewState(evt.viewState)}
+      onMove={({ viewState }) => setPan({ view: viewState, target })}
       onClick={handleMapClick}
       mapboxAccessToken={mapboxToken}
       mapStyle="mapbox://styles/mapbox/light-v11"
@@ -96,7 +75,7 @@ export function MapView({
 
       {/* User location marker */}
       {!userLocation.isDefault && (
-        <Marker latitude={userLocation.lat} longitude={userLocation.lng} anchor="center">
+        <Marker latitude={userLocation.lat} longitude={userLocation.lng} anchor="center" style={{ zIndex: 2, pointerEvents: "none" }}>
           <HomePin />
         </Marker>
       )}
@@ -106,6 +85,7 @@ export function MapView({
         <CourtMarker
           key={loc.id}
           location={loc}
+          count={(indoorOnly ? loc.booking?.indoorCount : undefined) ?? loc.booking?.courtCount}
           isSelected={selectedId === loc.id}
           travelTime={travelTimes.get(loc.id)}
           onSelect={handleCourtSelect}
@@ -118,6 +98,7 @@ export function MapView({
 // Memoized court marker — stable props mean React skips re-render work
 interface CourtMarkerProps {
   location: CourtLocation;
+  count?: number;
   isSelected: boolean;
   travelTime: TravelTime | undefined;
   onSelect: (id: string) => void;
@@ -126,6 +107,7 @@ interface CourtMarkerProps {
 const CourtMarker = memo(
     function CourtMarker({
       location,
+      count,
       isSelected,
       travelTime,
       onSelect,
@@ -152,6 +134,7 @@ const CourtMarker = memo(
         <div className="relative">
           <CourtPin
             location={location}
+            count={count}
             isSelected={isSelected}
             onClick={handleClick}
           />
@@ -165,6 +148,7 @@ const CourtMarker = memo(
       prev.location.id === next.location.id &&
       prev.location.name === next.location.name &&
       prev.location.availabilityStatus === next.location.availabilityStatus &&
+      prev.count === next.count &&
       prev.location.lat === next.location.lat &&
       prev.location.lng === next.location.lng &&
       prev.isSelected === next.isSelected &&

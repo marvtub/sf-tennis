@@ -6,6 +6,19 @@ import type { Sport } from "./constants";
 const venues = {
   tennis: [
     {
+      id: "baeren", name: "SV Berliner Bären",
+      address: "Göschenstraße 7–9, 13437 Berlin", lat: 52.596517, lng: 13.329875,
+      // https://berlinerbaeren.de/hallenbuchung/ (winter 2026/27)
+      accessInfo: "Guests can book indoor courts in winter after registration. Six covered clay courts and two carpet courts. Pay by direct debit.",
+      booking: { provider: "eBuSy", setting: "Indoor", courtCount: 8, url: "https://berlinerbaeren.ebusy.de/court-module/502" },
+    },
+    {
+      id: "tcw", name: "TCW Sports Weißensee",
+      address: "Roelckestraße 105, 13088 Berlin", lat: 52.565351, lng: 13.459087,
+      accessInfo: "Choose Tennis in the Eversports calendar. Book up to 15 days ahead for up to four people per court.",
+      booking: { provider: "TCW Sports", setting: "Indoor", courtCount: 5, url: "https://www.tcw-sports.de/#buchen" },
+    },
+    {
       id: "tennisfreunde", name: "Tennisfreunde Berlin-Mitte",
       address: "Boyenstraße 22, 10115 Berlin", lat: 52.536646, lng: 13.368612,
       accessInfo: "No membership needed. Enter from An der Kieler Brücke.",
@@ -103,6 +116,18 @@ const venues = {
     },
   ],
   padel: [
+    {
+      id: "padelcity", name: "PadelCity Berlin",
+      address: "Clara-Jaschke-Straße 3, Berlin", lat: 52.52418, lng: 13.365279,
+      accessInfo: "Requires the PadelCity app. Select Court in App buchen for five doubles courts and two singles courts near Hauptbahnhof.",
+      booking: { provider: "PadelCity", setting: "Outdoor", courtCount: 7, url: "https://padelcity.de/berlin/", appRequired: true },
+    },
+    {
+      id: "4padel", name: "4PADEL Berlin",
+      address: "Königshorster Straße 11–15, 13439 Berlin", lat: 52.599543, lng: 13.348545,
+      accessInfo: "Select Einen Court buchen to book online. Five doubles courts and one singles court. Rental equipment available on site.",
+      booking: { provider: "4PADEL", setting: "Indoor", courtCount: 6, url: "https://www.4padel.de/nos-centres/95/berlin" },
+    },
     {
       id: "padelhaus", name: "Padelhaus (Padel FC)",
       address: "Köpenicker Chaussee 11–14, 10317 Berlin", lat: 52.485249, lng: 13.497318,
