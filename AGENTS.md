@@ -5,9 +5,9 @@ repository.
 
 ## Current Product Boundary
 
-SF Tennis is a public, map-first court availability app. It shows tennis and
-pickleball availability for San Francisco and Mountain View, plus weather and
-travel context.
+Court Finder lists Berlin tennis and padel venues with external booking links
+in `src/lib/berlin.ts`. Never treat external calendars as live or fully booked.
+California tennis and pickleball use rec.us, weather and travel context.
 
 Do not reintroduce login, friends, favourites, private match history, D1
 persistence, OAuth metadata, bearer-token APIs, or protected user data unless
@@ -114,3 +114,13 @@ NEXT_PUBLIC_MAPBOX_TOKEN=pk.test MAPBOX_SECRET_TOKEN=pk.test npm run cf:build
 For docs or visual changes, use Playwright screenshots and a Lighthouse pass on
 `/docs` when practical. Check desktop and mobile for horizontal overflow, broken
 theme states, and screenshot modal behavior.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

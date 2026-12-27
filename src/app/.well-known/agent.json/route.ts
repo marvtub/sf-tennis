@@ -7,7 +7,7 @@ export function GET() {
     {
       error: "A2A service unavailable",
       message:
-        "SF Tennis does not implement an A2A service. Use its public API discovery documents instead.",
+        "Court Finder does not implement an A2A service. Use its public API discovery documents instead.",
       links: {
         documentation: `${SITE_URL}/docs`,
         openapi: `${SITE_URL}/openapi.json`,

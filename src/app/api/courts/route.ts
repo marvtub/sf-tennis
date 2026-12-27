@@ -7,15 +7,10 @@ import {
   CITIES,
   DEFAULT_CITY,
 } from "@/lib/constants";
-import type { Sport, CityId } from "@/lib/constants";
-
-const SPORT_IDS: Record<Sport, string> = {
-  tennis: SPORT_ID_TENNIS,
-  pickleball: SPORT_ID_PICKLEBALL,
-};
+import { berlinVenues } from "@/lib/berlin";
 
 /**
- * GET /api/courts?sport=tennis|pickleball&city=sf|mountain-view
+ * California: rec.us metadata. Berlin: external venue calendars only.
  *
  * Returns location/court METADATA only. rec.us edge-filtering blocks its
  * availability endpoints for server runtimes, so live `availableSlots` are
@@ -24,43 +19,27 @@ const SPORT_IDS: Record<Sport, string> = {
  */
 export async function GET(request: NextRequest) {
   try {
-    const sportParam = request.nextUrl.searchParams.get("sport");
-    if (
-      sportParam !== null &&
-      sportParam !== "tennis" &&
-      sportParam !== "pickleball"
-    ) {
-      return NextResponse.json(
-        { error: "Invalid 'sport' parameter" },
-        { status: 400 }
-      );
+    const sport = request.nextUrl.searchParams.get("sport") ?? "tennis";
+    const cityId = request.nextUrl.searchParams.get("city") ?? DEFAULT_CITY;
+    if (!Object.hasOwn(CITIES, cityId)) {
+      return NextResponse.json({ error: "Invalid 'city' parameter" }, { status: 400 });
     }
-    const sport: Sport = sportParam ?? "tennis";
-    const sportId = SPORT_IDS[sport];
-
-    const cityParam = request.nextUrl.searchParams.get("city");
-    if (
-      cityParam !== null &&
-      !Object.prototype.hasOwnProperty.call(CITIES, cityParam)
-    ) {
-      return NextResponse.json(
-        { error: "Invalid 'city' parameter" },
-        { status: 400 }
-      );
-    }
-    const cityId: CityId = cityParam ?? DEFAULT_CITY;
     const city = CITIES[cityId];
+    const supported = city.sports.find((s) => s === sport);
+    if (!supported) {
+      return NextResponse.json({ error: "Invalid 'sport' parameter" }, { status: 400 });
+    }
 
-    const allCourts = await fetchAllCourts(city.slug);
-
-    // Filter each location's courts by sport, then drop locations with no matching courts.
-    // Slots/totals stay empty here; the browser fills them in.
-    const courts = allCourts
-      .map((loc) => ({
-        ...loc,
-        courts: loc.courts.filter((c) => c.sportId === sportId),
-      }))
-      .filter((loc) => loc.courts.length > 0);
+    const sportId = supported === "tennis" ? SPORT_ID_TENNIS : SPORT_ID_PICKLEBALL;
+    const courts =
+      cityId === "berlin"
+        ? berlinVenues(supported)
+        : (await fetchAllCourts(city.slug))
+            .map((loc) => ({
+              ...loc,
+              courts: loc.courts.filter((c) => c.sportId === sportId),
+            }))
+            .filter((loc) => loc.courts.length > 0);
 
     return NextResponse.json(
       {
@@ -68,7 +47,7 @@ export async function GET(request: NextRequest) {
         sport,
         city: cityId,
         fetchedAt: new Date().toISOString(),
-        slotsPending: true,
+        slotsPending: !city.externalBooking,
       },
       {
         headers: {

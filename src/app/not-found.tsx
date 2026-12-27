@@ -11,7 +11,7 @@ export default function NotFound() {
         </h2>
         <p className="text-gray-500 mb-8 max-w-md">
           This court doesn&apos;t exist. Let&apos;s get you back to finding
-          available tennis courts in San Francisco.
+          a place to play.
         </p>
         <Link
           href="/"

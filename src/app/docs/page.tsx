@@ -13,9 +13,9 @@ import {
 } from "@/lib/agent-readiness";
 
 export const metadata: Metadata = {
-  title: "SF Tennis Documentation",
+  title: "Documentation",
   description:
-    "Documentation for SF Tennis court availability, API access, screenshots, and planning workflows.",
+    "Documentation for Court Finder court availability, API access, screenshots, and planning workflows.",
   alternates: {
     canonical: "/docs",
     types: {
@@ -23,9 +23,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "SF Tennis Documentation",
+    title: "Court Finder Documentation",
     description:
-      "API docs, examples, screenshots, and integration notes for SF Tennis.",
+      "API docs, examples, screenshots, and integration notes for Court Finder.",
     url: `${SITE_URL}/docs`,
     images: ["/screenshots/court-details.webp"],
   },
@@ -60,19 +60,19 @@ const sidebarGroups = [
 const screenshots = [
   {
     src: "/screenshots/map-overview.webp",
-    alt: "SF Tennis map overview of San Francisco court locations",
+    alt: "Court Finder map overview of San Francisco court locations",
     caption: "Find playable courts",
     description: "Scan the map for courts with slots today or later this week.",
   },
   {
     src: "/screenshots/court-details.webp",
-    alt: "SF Tennis court detail panel with live slot availability",
+    alt: "Court Finder court detail panel with live slot availability",
     caption: "Check the exact slots",
     description: "Open a court to see times, court counts, and the rec.us booking link.",
   },
   {
     src: "/screenshots/keyboard-search.webp",
-    alt: "SF Tennis keyboard search over public court locations",
+    alt: "Court Finder keyboard search over public court locations",
     caption: "Filter fast",
     description: "Search by court, sport, city, day, or time window.",
   },
@@ -81,15 +81,15 @@ const screenshots = [
 const examples = [
   {
     title: "Find courts tonight",
-    text: `Use SF Tennis at ${SITE_URL} to find open tennis courts in San Francisco tonight. Start with ${SITE_URL}/llms.txt, then use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots. If unavailable, report availability as unknown; include the source URL.`,
+    text: `Use Court Finder at ${SITE_URL} to find open tennis courts in San Francisco tonight. Start with ${SITE_URL}/llms.txt, then use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots. If unavailable, report availability as unknown; include the source URL.`,
   },
   {
     title: "Plan a pickleball session",
-    text: `Use SF Tennis at ${SITE_URL} to plan a weekend pickleball session in Mountain View. Use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots; report availability as unknown if unavailable. Include the source URL.`,
+    text: `Use Court Finder at ${SITE_URL} to plan a weekend pickleball session in Mountain View. Use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots; report availability as unknown if unavailable. Include the source URL.`,
   },
   {
     title: "Compare nearby options",
-    text: `Use SF Tennis at ${SITE_URL} to compare tennis courts near my location. Use ${SITE_URL}/api/courts for metadata, sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots, and ${SITE_URL}/api/directions for walking and driving estimates when coordinates are available. Report availability as unknown if live slots are unavailable.`,
+    text: `Use Court Finder at ${SITE_URL} to compare tennis courts near my location. Use ${SITE_URL}/api/courts for metadata, sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots, and ${SITE_URL}/api/directions for walking and driving estimates when coordinates are available. Report availability as unknown if live slots are unavailable.`,
   },
 ];
 
@@ -126,9 +126,10 @@ const endpointGroups = [
     id: "availability-api",
     title: "Court metadata API",
     description:
-      "The courts API returns metadata only: slotsPending:true, empty availableSlots, zero slot totals and a placeholder full status. With metadata alone, availability is unknown, not zero or full. For live slots, open the app in a real WebMCP-enabled browser and prefer sf_tennis_find_slots, or use the browser app. Per-court rec.us failures appear as empty slots, so empty results do not prove a court is fully booked. fetchedAt is the metadata timestamp, not a live-slot timestamp.",
+      "For Berlin, follow booking.url to check times. The API reports external availability and slotsPending:false. For California, the courts API returns metadata only: slotsPending:true, empty availableSlots, zero slot totals and a placeholder full status. With metadata alone, availability is unknown, not zero or full. For live slots, open the app in a real WebMCP-enabled browser and prefer sf_tennis_find_slots, or use the browser app. Per-court rec.us failures appear as empty slots, so empty results do not prove a court is fully booked. fetchedAt is the metadata timestamp, not a live-slot timestamp.",
     endpoints: [
       ["GET", "/api/courts?sport=tennis&city=sf", "Court metadata by sport and city."],
+      ["GET", "/api/courts?sport=padel&city=berlin", "Berlin booking links. Use sport=tennis for tennis."],
       ["GET", "/api/health", "Simple service health check."],
     ],
   },
@@ -166,12 +167,12 @@ export default function DocsPage() {
               Public court guide
             </p>
             <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-5xl">
-              SF Tennis
+              Court Finder
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
-              Find real public tennis and pickleball openings in San Francisco
-              and Mountain View. Users get a fast map; agents get simple public
-              endpoints and copy-ready prompts.
+              Choose Berlin for tennis and padel. Tap Book to see times and prices
+              on the venue’s calendar. In San Francisco and Mountain View,
+              check live tennis and pickleball openings directly on the map.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500 dark:text-slate-400">
@@ -184,6 +185,7 @@ export default function DocsPage() {
 
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm font-medium">
               <TextLink href="/">Open app</TextLink>
+              <TextLink href="/?city=berlin&sport=padel">Berlin padel</TextLink>
               <TextLink href="/openapi.json">View OpenAPI</TextLink>
               <TextLink href={PROJECT_URL}>Project page</TextLink>
             </div>
@@ -228,7 +230,7 @@ export default function DocsPage() {
             id="discovery"
             eyebrow="Reference"
             title="Agent entry points"
-            description="These links help tools understand SF Tennis without scraping the map UI."
+            description="These links help tools understand Court Finder without scraping the map UI."
           >
             <ResourceList items={discoveryLinks} />
           </Section>
@@ -268,7 +270,7 @@ function MobileHeader() {
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 px-5 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 lg:hidden">
       <div className="flex items-center justify-between">
         <a href="/" className="text-sm font-semibold text-slate-950 dark:text-white">
-          SF Tennis
+          Court Finder
         </a>
         <div className="flex items-center gap-2">
           <DocsThemeToggle />
@@ -298,7 +300,7 @@ function Sidebar() {
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 lg:flex">
       <div className="border-b border-slate-200 px-6 py-5 dark:border-slate-800">
         <a href="/" className="block text-base font-semibold text-slate-950 dark:text-white">
-          SF Tennis
+          Court Finder
         </a>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Documentation</p>
         <AppCta className="mt-4 w-full justify-center px-3 py-2 text-sm" />

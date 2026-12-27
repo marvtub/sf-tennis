@@ -54,7 +54,8 @@ export interface CourtLocation {
   imageUrl: string | null;
   courts: Court[];
   // Computed
-  availabilityStatus: "available" | "later" | "full";
+  availabilityStatus: "available" | "later" | "full" | "external";
+  booking?: { url: string; provider: string; setting: string };
   totalSlotsToday: number;
   totalSlotsWeek: number;
 }

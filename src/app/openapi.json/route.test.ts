@@ -56,7 +56,7 @@ describe("GET /openapi.json", () => {
     );
     expect(document.openapi).toBe("3.1.0");
     expect(document.info).toMatchObject({
-      title: "SF Tennis API",
+      title: "Court Finder API",
       version: "1.0.0",
     });
     expect(document.servers).toEqual([{ url: "https://tennis.marvinaziz.de" }]);

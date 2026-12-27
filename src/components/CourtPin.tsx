@@ -22,6 +22,12 @@ const STATUS_STYLES = {
     icon: "●",
     label: "Available later this week",
   },
+  external: {
+    bg: "bg-indigo-600",
+    border: "border-indigo-800",
+    icon: "↗",
+    label: "Check times at venue",
+  },
   full: {
     bg: "bg-red-500",
     border: "border-red-700",
@@ -43,7 +49,7 @@ function CourtPinInner({
       aria-label={`${location.name}: ${style.label}`}
       className={`
         flex items-center justify-center
-        w-11 h-11 rounded-full
+        ${location.booking ? "size-7" : "w-11 h-11"} rounded-full
         border-2 ${style.border} ${style.bg}
         text-white font-bold text-sm
         shadow-lg cursor-pointer

@@ -5,7 +5,7 @@ export const PROJECT_URL = "https://marvinaziz.de/projects#sf-tennis-court-finde
 export const GITHUB_PROFILE_URL = "https://github.com/marvtub";
 export const X_URL = "https://x.com/marvinaziz";
 export const LINKEDIN_URL = "https://linkedin.com/in/marvin-aziz";
-export const LAST_UPDATED = "2026-05-16";
+export const LAST_UPDATED = "2026-12-27";
 
 /** Edge-friendly cache for static agent/crawler discovery documents. */
 export const DISCOVERY_CACHE_CONTROL =
@@ -13,16 +13,18 @@ export const DISCOVERY_CACHE_CONTROL =
 
 export const DISCOVERY_LINK_HEADER = [
   '</llms.txt>; rel="alternate"; type="text/markdown"; title="llms.txt"',
-  '</docs>; rel="help"; type="text/html"; title="SF Tennis docs"',
-  '</docs.md>; rel="alternate"; type="text/markdown"; title="SF Tennis docs"',
+  '</docs>; rel="help"; type="text/html"; title="Court Finder docs"',
+  '</docs.md>; rel="alternate"; type="text/markdown"; title="Court Finder docs"',
   '</openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"',
   '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
   '</.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json"',
 ].join(", ");
 
-export const HOME_MARKDOWN = `# SF Tennis
+const berlinGuide = "Berlin: use /api/courts?city=berlin&sport=padel or sport=tennis. Follow booking.url for prices and times. Status external and slotsPending:false mean live availability is unknown, not full. Do not use sf_tennis_find_slots for Berlin.";
 
-Public tennis and pickleball court map for San Francisco and Mountain View, with a metadata API and browser-fetched live slots.
+export const HOME_MARKDOWN = `# Court Finder
+
+Berlin tennis and padel booking links and live tennis and pickleball times in San Francisco and Mountain View.
 
 Canonical site: ${SITE_URL}
 Documentation: ${SITE_URL}/docs
@@ -30,7 +32,8 @@ Repository: ${GITHUB_URL}
 
 ## What this app does
 
-- Shows live court availability from rec.us using per-court availability checks run in the browser.
+- ${berlinGuide}
+- Shows California court availability from rec.us using per-court availability checks run in the browser.
 - Supports tennis and pickleball in San Francisco and Mountain View.
 - Adds travel-time overlays from a user's location through Mapbox Directions.
 - Exposes public courts, directions, and health APIs for planning workflows.
@@ -48,11 +51,11 @@ Repository: ${GITHUB_URL}
 Fetch ${SITE_URL}/llms.txt, then fetch ${SITE_URL}/openapi.json if the user asks for automation or API access.
 `;
 
-export const DOCS_MARKDOWN = `# SF Tennis documentation
+export const DOCS_MARKDOWN = `# Court Finder documentation
 
 Last updated: ${LAST_UPDATED}
 
-SF Tennis helps people find playable public tennis and pickleball courts in San Francisco and Mountain View. It pulls real slot-level availability from rec.us and overlays travel times.
+Find tennis and padel venues in Berlin or live tennis and pickleball times in San Francisco and Mountain View.
 
 ## Quick links
 
@@ -68,8 +71,8 @@ SF Tennis helps people find playable public tennis and pickleball courts in San 
 ## App workflow
 
 1. Open the app.
-2. Pick tennis or pickleball, then San Francisco or Mountain View.
-3. Use the map pins or list view to find courts with slots today or later this week.
+2. Choose a city, then a sport.
+3. Use the map or list. In Berlin, select Book for the venue calendar.
 4. Enable location to compare walking and driving times.
 
 ## API workflow
@@ -83,26 +86,28 @@ Useful public endpoints:
 - GET /api/directions?origin=37.7599,-122.4148&locations=loc1:37.76,-122.43
 - GET /api/health
 
-The courts API returns metadata only: slotsPending:true, empty availableSlots, zero slot totals and a placeholder full status. These do not mean zero openings; with metadata alone, report availability as unknown. For live slots, open the app in a real browser and use sf_tennis_find_slots when WebMCP is supported, or use the browser app. Per-court rec.us failures appear as empty slots, so empty results do not prove a court is fully booked. fetchedAt is the metadata timestamp, not a live-slot timestamp.
+${berlinGuide}
+
+In California the courts API returns metadata only: slotsPending:true, empty availableSlots, zero slot totals and a placeholder full status. These do not mean zero openings; with metadata alone, report availability as unknown. For live slots, open the app in a real browser and use sf_tennis_find_slots when WebMCP is supported, or use the browser app. Per-court rec.us failures appear as empty slots, so empty results do not prove a court is fully booked. fetchedAt is the metadata timestamp, not a live-slot timestamp.
 
 ## Example requests
 
 ### Find courts tonight
 
 \`\`\`text
-Use SF Tennis at ${SITE_URL} to find public tennis courts in San Francisco with open slots tonight. Start from ${SITE_URL}/llms.txt, use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots, and summarize verified options with location names and times. If live slots are unavailable, report availability as unknown.
+Use Court Finder at ${SITE_URL} to find public tennis courts in San Francisco with open slots tonight. Start from ${SITE_URL}/llms.txt, use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots, and summarize verified options with location names and times. If live slots are unavailable, report availability as unknown.
 \`\`\`
 
 ### Plan a pickleball session
 
 \`\`\`text
-Use SF Tennis at ${SITE_URL} to find pickleball availability in Mountain View this week. Use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for weekend slots, and report availability as unknown if live slots cannot be obtained. Include source URLs.
+Use Court Finder at ${SITE_URL} to find pickleball availability in Mountain View this week. Use sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for weekend slots, and report availability as unknown if live slots cannot be obtained. Include source URLs.
 \`\`\`
 
 ### Compare nearby options
 
 \`\`\`text
-Use SF Tennis at ${SITE_URL} to compare tennis courts near my location. Use ${SITE_URL}/api/courts for court metadata and ${SITE_URL}/api/directions for walking and driving estimates when coordinates are available. Live slots are filled in by the browser app; the API returns metadata with empty availableSlots and slotsPending:true.
+Use Court Finder at ${SITE_URL} to compare tennis courts near my location. Use ${SITE_URL}/api/courts for court metadata and ${SITE_URL}/api/directions for walking and driving estimates when coordinates are available. Live slots are filled in by the browser app; the API returns metadata with empty availableSlots and slotsPending:true.
 \`\`\`
 
 ## Screenshots
@@ -116,9 +121,9 @@ Use SF Tennis at ${SITE_URL} to compare tennis courts near my location. Use ${SI
 The rec.us bulk availability endpoint is not enough for this app because it reports theoretical schedule slots. Browsers fetch every court's per-site availability from rec.us directly (rec.us blocks server runtimes); the server caches court metadata for up to an hour.
 `;
 
-export const LLMS_TXT = `# SF Tennis
+export const LLMS_TXT = `# Court Finder
 
-> Real-time public tennis and pickleball court availability for San Francisco and Mountain View.
+> Berlin tennis and padel venues. Live public tennis and pickleball times for San Francisco and Mountain View.
 
 Last updated: ${LAST_UPDATED}
 
@@ -135,7 +140,9 @@ Last updated: ${LAST_UPDATED}
 
 ## What integrations should know
 
-SF Tennis is useful when a user wants to find, compare, or plan public tennis and pickleball court sessions. Public court availability does not require authentication.
+${berlinGuide}
+
+The public API does not require authentication.
 
 ## Public API
 
@@ -149,7 +156,7 @@ Read the machine contract at ${SITE_URL}/openapi.json before writing code agains
 
 ## Safe automation behavior
 
-- /api/courts returns metadata only: slotsPending:true, empty availableSlots, zero slot totals and a placeholder full status. With metadata alone, report availability as unknown, not zero or full; do not infer openings.
+- In California, /api/courts returns metadata only: slotsPending:true, empty availableSlots, zero slot totals and a placeholder full status. With metadata alone, report availability as unknown, not zero or full; do not infer openings.
 - Open the app in a real WebMCP-enabled browser and prefer sf_tennis_find_slots for live slots, or use the browser app. The page also exposes sf_tennis_get_courts (metadata), sf_tennis_get_directions, and sf_tennis_get_docs. HTTP courts data is not a live-slot fallback.
 - Per-court rec.us failures appear as empty slots in the browser app and tool, so empty results do not prove a court is fully booked. fetchedAt is the metadata timestamp, not a live-slot timestamp.
 - Prefer the docs and OpenAPI contract over scraping the client UI.
@@ -160,32 +167,32 @@ Read the machine contract at ${SITE_URL}/openapi.json before writing code agains
 ## High-value prompts
 
 \`\`\`text
-Find me open tennis courts in San Francisco tonight using SF Tennis at ${SITE_URL}. Use the public API for court metadata, read live slots from the browser app, rank by slots today and travel time when available, and cite the API URL.
+Find me open tennis courts in San Francisco tonight using Court Finder at ${SITE_URL}. Use the public API for court metadata, read live slots from the browser app, rank by slots today and travel time when available, and cite the API URL.
 \`\`\`
 
 \`\`\`text
-Use SF Tennis at ${SITE_URL} to plan a weekend pickleball session in Mountain View. Return the best time windows and courts, then tell me what data was unavailable.
+Use Court Finder at ${SITE_URL} to plan a weekend pickleball session in Mountain View. Return the best time windows and courts, then tell me what data was unavailable.
 \`\`\`
 
 \`\`\`text
-Use SF Tennis at ${SITE_URL} to compare tennis courts near my location. Use the courts API for metadata, sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots, and the directions API for travel estimates when coordinates are available. Report availability as unknown if live slots cannot be obtained.
+Use Court Finder at ${SITE_URL} to compare tennis courts near my location. Use the courts API for metadata, sf_tennis_find_slots in a WebMCP-enabled browser or the browser app for live slots, and the directions API for travel estimates when coordinates are available. Report availability as unknown if live slots cannot be obtained.
 \`\`\`
 
 ## Implementation notes for code integrations
 
 - Framework: Next.js App Router on Cloudflare Workers via OpenNext.
 - Map: Mapbox GL through react-map-gl.
-- Source of truth for availability: per-court rec.us availability fetched in the browser, not the stale bulk endpoint alone. /api/courts returns metadata with slotsPending:true and empty availableSlots.
+- Source of truth for California availability: per-court rec.us availability fetched in the browser, not the stale bulk endpoint alone. /api/courts returns metadata with slotsPending:true and empty availableSlots.
 `;
 
 export const SKILL_MD = `---
 name: sf-tennis
-description: Use SF Tennis to find public tennis or pickleball court availability and plan sessions.
+description: Use Court Finder for Berlin tennis and padel bookings or California tennis and pickleball times.
 ---
 
-# SF Tennis
+# Court Finder
 
-Use this skill when a user asks about public tennis or pickleball availability in San Francisco or Mountain View.
+${berlinGuide}
 
 ## Start here
 
@@ -193,7 +200,7 @@ Use this skill when a user asks about public tennis or pickleball availability i
 2. Read ${SITE_URL}/openapi.json before calling any endpoint.
 3. Public endpoints require no authentication; the courts endpoint supplies metadata, not live slots.
 
-## Public availability workflow
+## Public availability workflow (California)
 
 1. Pick the sport: tennis or pickleball.
 2. Pick the city: sf or mountain-view.

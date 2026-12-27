@@ -2,20 +2,20 @@ import type { Metadata } from "next";
 import { GITHUB_URL, SITE_URL } from "@/lib/agent-readiness";
 import "./globals.css";
 
+const title = "Court Finder | Tennis, Padel & Pickleball";
+const description = "Book tennis and padel courts in Berlin, Germany. Find live tennis and pickleball times in San Francisco and Mountain View.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  applicationName: "SF Tennis",
-  title: {
-    default: "SF Tennis - Live Public Court Availability",
-    template: "%s | SF Tennis",
-  },
-  description:
-    "Find live public tennis and pickleball court availability in San Francisco and Mountain View, with travel times and API docs.",
+  applicationName: "Court Finder",
+  title: { default: title, template: "%s | Court Finder" },
+  description,
   keywords: [
     "San Francisco tennis courts",
     "pickleball courts",
     "court availability",
-    "SF Tennis API",
+    "Berlin padel courts",
+    "Berlin tennis courts",
   ],
   authors: [{ name: "Marvin Aziz", url: "https://marvinaziz.de" }],
   creator: "Marvin Aziz",
@@ -23,24 +23,22 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: SITE_URL,
-    siteName: "SF Tennis",
-    title: "SF Tennis - Live Public Court Availability",
-    description:
-      "Real-time tennis and pickleball court availability with travel times and API docs.",
+    siteName: "Court Finder",
+    title,
+    description,
     images: [
       {
         url: "/screenshots/court-details.webp",
         width: 1280,
         height: 720,
-        alt: "SF Tennis court detail screenshot",
+        alt: "Court Finder showing a California venue",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "SF Tennis - Live Public Court Availability",
-    description:
-      "Real-time tennis and pickleball court availability with API docs.",
+    title,
+    description,
     images: ["/screenshots/court-details.webp"],
   },
   robots: {
@@ -52,7 +50,7 @@ export const metadata: Metadata = {
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "SF Tennis",
+  name: "Court Finder",
   applicationCategory: "SportsApplication",
   operatingSystem: "Web",
   url: SITE_URL,
@@ -62,8 +60,7 @@ const structuredData = {
     name: "Marvin Aziz",
     url: "https://marvinaziz.de",
   },
-  description:
-    "Real-time public tennis and pickleball court availability for San Francisco and Mountain View.",
+  description,
   offers: {
     "@type": "Offer",
     price: "0",
