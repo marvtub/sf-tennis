@@ -215,6 +215,7 @@ const openapi = {
               provider: { type: "string" },
               url: { type: "string", format: "uri" },
               setting: { type: "string" },
+              appRequired: { type: "boolean", description: "Booking requires the venue’s app." },
               courtCount: { type: "integer", minimum: 1, description: "Listed seasonal courts, not current openings." },
               indoorCount: { type: "integer", minimum: 1, description: "Indoor subset for mixed venues." },
             },

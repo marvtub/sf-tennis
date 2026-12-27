@@ -60,6 +60,7 @@ export interface CourtLocation {
     provider: string;
     setting: string;
     courtCount: number;
+    appRequired?: boolean;
     indoorCount?: number; // Only needed for mixed indoor/outdoor venues.
   };
   totalSlotsToday: number;

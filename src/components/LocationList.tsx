@@ -19,6 +19,8 @@ interface LocationListProps {
   selectedId: string | null;
   loading?: boolean;
   fromCityCenter?: boolean;
+  indoorOnly?: boolean;
+  onIndoorChange?: (checked: boolean) => void;
 }
 
 export function LocationList({
@@ -28,11 +30,12 @@ export function LocationList({
   selectedId,
   loading = false,
   fromCityCenter,
+  indoorOnly = false,
+  onIndoorChange,
 }: LocationListProps) {
   const [sort, setSort] = useState<SortMode>("distance");
   const [search, setSearch] = useState("");
-  const [indoorOnly, setIndoorOnly] = useState(false);
-  const external = Boolean(courts[0]?.booking);
+  const external = Boolean(onIndoorChange || courts[0]?.booking);
 
   function courtCount({ booking }: CourtLocation) {
     if (!booking) return 0;
@@ -42,7 +45,6 @@ export function LocationList({
   const filteredAndSorted = useMemo(() => {
     const q = search.toLowerCase().trim();
     const filtered = courts.filter((c) => {
-      if (indoorOnly && c.booking?.setting === "Outdoor") return false;
       return !q || (c.name ?? "").toLowerCase().includes(q) || (c.address ?? "").toLowerCase().includes(q);
     });
 
@@ -54,23 +56,22 @@ export function LocationList({
         if (!bName) return -1;
         return aName.localeCompare(bName);
       }
-      const aDist = travelTimes.get(a.id)?.walking?.durationMinutes ?? 999;
-      const bDist = travelTimes.get(b.id)?.walking?.durationMinutes ?? 999;
+      const aDist = travelTimes.get(a.id)?.walking?.distanceMeters ?? Infinity;
+      const bDist = travelTimes.get(b.id)?.walking?.distanceMeters ?? Infinity;
       return aDist - bDist;
     });
-  }, [courts, search, sort, travelTimes, indoorOnly]);
+  }, [courts, search, sort, travelTimes]);
   const total = filteredAndSorted.reduce((sum, venue) => sum + courtCount(venue), 0);
 
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col bg-gray-50">
-      {/* Search + Sort controls */}
-      <div className="px-4 py-3 bg-white border-b border-gray-200 space-y-2">
+    <div className="mx-auto flex h-full max-w-3xl flex-col bg-white sm:border-x sm:border-slate-200">
+      <div className="space-y-2 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
         <div className="relative">
           <span
             aria-hidden="true"
             className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"
           >
-            🔍
+            <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
           </span>
           <input
             type="text"
@@ -78,7 +79,7 @@ export function LocationList({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or address"
-            className="w-full pl-9 pr-3 py-2 text-sm bg-gray-50 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-9 text-base outline-none focus:bg-white focus:ring-2 focus:ring-teal-700 sm:text-sm"
           />
           {search && (
             <button
@@ -96,28 +97,27 @@ export function LocationList({
           {loading && (
             <span className="text-xs text-gray-400 animate-pulse">Loading distances...</span>
           )}
-          <span className="text-xs text-gray-500 mr-1">Sort:</span>
           <SortButton active={sort === "distance"} onClick={() => setSort("distance")}>
-            <span aria-hidden="true">📍</span> Distance
+            Distance
           </SortButton>
           <SortButton active={sort === "name"} onClick={() => setSort("name")}>
             A–Z Name
           </SortButton>
           {external && (
             <label className="ml-auto flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer">
-              <input type="checkbox" checked={indoorOnly} onChange={(e) => setIndoorOnly(e.target.checked)} />
+              <input type="checkbox" className="size-4 accent-teal-900" checked={indoorOnly} onChange={(e) => onIndoorChange?.(e.target.checked)} />
               Indoor only
             </label>
           )}
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-1 text-xs text-gray-500">
-          <strong aria-live="polite" className="text-gray-800">
+          <strong aria-live="polite" className="text-sm text-teal-950">
             {filteredAndSorted.length} venue{filteredAndSorted.length !== 1 && "s"}
             {external && ` · ${total} ${indoorOnly ? "indoor " : ""}court${total === 1 ? "" : "s"}`}
           </strong>
-          {external && <span>{fromCityCenter ? "Travel from city center" : "Travel from your location"}</span>}
+          <span>{fromCityCenter ? "From city center" : "From your location"}</span>
         </div>
-        {external && <p className="text-xs text-gray-500">Court counts are seasonal. Use Book for current times and prices.</p>}
+        {external && <p className="text-xs text-slate-600">Seasonal courts. Check times and prices with each venue.</p>}
       </div>
 
       {/* Court list */}
@@ -127,7 +127,7 @@ export function LocationList({
             No courts match your search
           </div>
         ) : (
-          <div className="divide-y divide-gray-200">
+          <div className="divide-y divide-slate-100">
             {filteredAndSorted.map((court) => {
               const travel = travelTimes.get(court.id);
               const walkMin = travel?.walking?.durationMinutes;
@@ -140,10 +140,10 @@ export function LocationList({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => onSelectCourt(court.id)}
-                    className={`flex-1 min-w-0 text-left px-4 py-3 transition-colors ${
+                    className={`min-w-0 flex-1 border-l-4 py-4 pl-3 pr-2 text-left transition-colors sm:pl-5 ${
                       isSelected
-                        ? "bg-blue-50 border-l-4 border-l-blue-500"
-                        : "bg-white hover:bg-gray-50 border-l-4 border-l-transparent"
+                        ? "border-l-teal-700 bg-teal-50"
+                        : "border-l-transparent hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -151,7 +151,7 @@ export function LocationList({
                       <span
                         className={`mt-1.5 w-2.5 h-2.5 rounded-full flex-shrink-0 ${
                           court.booking
-                            ? "bg-indigo-600"
+                            ? "sr-only"
                             : court.availabilityStatus === "available"
                               ? "bg-green-500"
                               : court.availabilityStatus === "later"
@@ -166,24 +166,16 @@ export function LocationList({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold truncate">{court.name}</span>
+                          <span className="text-[15px] font-semibold leading-5 text-slate-950">{court.name}</span>
                         </div>
                         <div className="text-xs text-gray-500 truncate mt-0.5">{court.address}</div>
 
                         {/* Stats row */}
-                        <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-gray-500">
-                          {walkMin != null && (
-                            <span className="flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded">
-                              <span aria-hidden="true">🚶</span> {walkMin} min
-                            </span>
-                          )}
-                          {driveMin != null && (
-                            <span className="flex items-center gap-1 px-1.5 py-0.5 bg-purple-50 text-purple-700 rounded">
-                              <span aria-hidden="true">🚗</span> {driveMin} min
-                            </span>
-                          )}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                          {walkMin != null && <span>{walkMin} min walk</span>}
+                          {driveMin != null && <span>{driveMin} min drive</span>}
                           {court.booking ? (
-                            <span className="text-indigo-700">
+                            <span className="font-medium text-teal-800">
                               {courtCount(court)} court{courtCount(court) !== 1 && "s"} · {indoorOnly ? "Indoor" : court.booking.setting}
                             </span>
                           ) : (
@@ -213,10 +205,10 @@ export function LocationList({
                       href={court.booking.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Book ${court.name} on ${court.booking.provider}`}
-                      className="mr-4 rounded-lg bg-indigo-50 px-3 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+                      aria-label={`Book ${court.name} on ${court.booking.provider}${court.booking.appRequired ? " (app required)" : ""}`}
+                      className="mr-4 rounded-xl bg-teal-50 px-3 py-3 text-sm font-semibold text-teal-900 hover:bg-teal-100 sm:mr-6"
                     >
-                      Book ↗
+                      {court.booking.appRequired ? "App ↗" : "Book ↗"}
                     </a>
                   )}
                 </div>
@@ -243,8 +235,8 @@ function SortButton({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`px-2 py-1 text-xs rounded-md transition-colors ${
-        active ? "bg-blue-100 text-blue-700 font-medium" : "text-gray-500 hover:bg-gray-100"
+      className={`rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+        active ? "bg-teal-900 text-white" : "text-slate-600 hover:bg-slate-100"
       }`}
     >
       {children}

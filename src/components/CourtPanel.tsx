@@ -9,6 +9,7 @@ interface CourtPanelProps {
   location: CourtLocation;
   travelTime: TravelTime | null;
   onClose: () => void;
+  fromCityCenter?: boolean;
   originLat: number;
   originLng: number;
 }
@@ -17,6 +18,7 @@ export function CourtPanel({
   location,
   travelTime,
   onClose,
+  fromCityCenter,
   originLat,
   originLng,
 }: CourtPanelProps) {
@@ -52,7 +54,7 @@ export function CourtPanel({
       <div className="px-4 py-3 border-b">
         {booking ? (
           <p className="text-sm mb-2">
-            <strong>{booking.courtCount} courts · {booking.setting}</strong>
+            <strong>{booking.courtCount} courts · {booking.indoorCount ? `${booking.indoorCount} indoor, ${booking.courtCount - booking.indoorCount} outdoor` : booking.setting}</strong>
             <br />Check times and prices on {booking.provider}.
           </p>
         ) : (
@@ -71,7 +73,7 @@ export function CourtPanel({
             </div>
           </div>
         )}
-        {/* Travel times */}
+        {travelTime && <p className="mb-1.5 text-xs text-slate-600">{fromCityCenter ? "From city center" : "From your location"}</p>}
         {travelTime && (
           <TravelBadge
             travelTime={travelTime}
@@ -115,7 +117,7 @@ export function CourtPanel({
           href={booking?.url ?? `https://www.rec.us/locations/${location.id}?tab=calendar`}
           target="_blank"
           rel="noopener noreferrer"
-          className="block w-full text-center py-2.5 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm transition-colors"
+          className="block w-full rounded-xl bg-teal-950 px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-teal-800"
         >
           {booking ? `Book on ${booking.provider} ↗` : "Open calendar on rec.us →"}
         </a>

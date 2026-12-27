@@ -17,12 +17,15 @@ vi.mock("react-map-gl/mapbox", () => ({
     children,
     latitude,
     longitude,
+    onMove,
   }: {
+    onMove: (event: { viewState: { latitude: number; longitude: number; zoom: number } }) => void;
     children: ReactNode;
     latitude: number;
     longitude: number;
   }) => (
     <div data-testid="map" data-latitude={latitude} data-longitude={longitude}>
+      <button data-testid="pan" onClick={() => onMove({ viewState: { latitude: 38, longitude: -122, zoom: 13 } })} />
       {children}
     </div>
   ),
@@ -45,7 +48,7 @@ describe("MapView location behavior", () => {
     container.remove();
   });
 
-  async function renderWithLocation(userLocation: UserLocation) {
+  async function renderWithLocation(userLocation: UserLocation, locateId = 0, focusUser = true) {
     await act(async () => {
       root.render(
         <MapView
@@ -55,6 +58,8 @@ describe("MapView location behavior", () => {
           travelTimes={new Map()}
           mapboxToken="test-token"
           userLocation={userLocation}
+          locateId={locateId}
+          focusUser={focusUser}
           city="sf"
         />,
       );
@@ -66,6 +71,27 @@ describe("MapView location behavior", () => {
     expect(map?.getAttribute("data-latitude")).toBe(String(latitude));
     expect(map?.getAttribute("data-longitude")).toBe(String(longitude));
   }
+
+  it("keeps a pan across rerenders until Locate is pressed again at the same coordinates", async () => {
+    const fix = { lat: 37.78, lng: -122.42, isDefault: false };
+    await renderWithLocation(fix, 1);
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-testid="pan"]')!.click());
+    await renderWithLocation({ ...fix }, 1);
+    expectMapCenteredAt(38, -122);
+    await renderWithLocation({ ...fix }, 2);
+    expectMapCenteredAt(fix.lat, fix.lng);
+  });
+
+  it("separates a distant device from the selected city until Locate is pressed", async () => {
+    const fix = { lat: 52.52, lng: 13.41, isDefault: false };
+    await renderWithLocation(fix, 0, false);
+    expectMapCenteredAt(CITIES.sf.lat, CITIES.sf.lng);
+    expect(container.querySelector('[aria-label="Your location"]')).not.toBeNull();
+    await renderWithLocation(fix, 1);
+    expectMapCenteredAt(fix.lat, fix.lng);
+    await renderWithLocation(fix, 0, false);
+    expectMapCenteredAt(CITIES.sf.lat, CITIES.sf.lng);
+  });
 
   it("recenters after each newly resolved location", async () => {
     await renderWithLocation({
@@ -81,23 +107,23 @@ describe("MapView location behavior", () => {
     expectMapCenteredAt(37.79, -122.41);
   });
 
-  it("shows Home only for a resolved user location", async () => {
+  it("shows a blue dot only for a resolved user location", async () => {
     await renderWithLocation({
       lat: CITIES.sf.lat,
       lng: CITIES.sf.lng,
       isDefault: true,
     });
-    expect(container.querySelector('[aria-label="Home"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Your location"]')).toBeNull();
 
     await renderWithLocation({ lat: 37.78, lng: -122.42, isDefault: false });
-    expect(container.querySelector('[aria-label="Home"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="Your location"]')).not.toBeNull();
 
     await renderWithLocation({
       lat: CITIES.sf.lat,
       lng: CITIES.sf.lng,
       isDefault: true,
     });
-    expect(container.querySelector('[aria-label="Home"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Your location"]')).toBeNull();
   });
 
   it("renames the right keyed marker without leaving a stale accessible name", async () => {
