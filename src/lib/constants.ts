@@ -8,6 +8,8 @@ export interface CityConfig {
   lat: number;
   lng: number;
   zoom: number;
+  sports: Sport[];
+  externalBooking?: boolean;
   /**
    * rec.us location UUIDs for this city. The bulk availability endpoint is
    * edge-blocked for server runtimes, so metadata is fetched per location via
@@ -25,6 +27,7 @@ export const CITIES: Record<string, CityConfig> = {
     lat: 37.7749,
     lng: -122.4194,
     zoom: 12.5,
+    sports: ["tennis", "pickleball"],
     locationIds: [
       "81cd2b08-8ea6-40ee-8c89-aeba92506576", // Alice Marble
       "859002da-e08e-4ae1-8d30-373d6c0a672e", // Alta Plaza
@@ -64,6 +67,7 @@ export const CITIES: Record<string, CityConfig> = {
     lat: 37.3861,
     lng: -122.0839,
     zoom: 13.5,
+    sports: ["tennis", "pickleball"],
     locationIds: [
       "748f4e0b-dda6-4c67-9e4f-776cb298fdfb", // Cooper Park
       "da9a948c-bb55-47ea-94a9-e454a2b7b71b", // Rengstorff Park
@@ -71,6 +75,17 @@ export const CITIES: Record<string, CityConfig> = {
       "e68dcacd-9f08-40ac-8a02-63b419610b76", // Sylvan Park
       "c37c5109-4f96-499f-b5d5-28de8adf20de", // Whisman Park
     ],
+  },
+  berlin: {
+    slug: "berlin",
+    label: "Berlin, Germany",
+    shortLabel: "Berlin",
+    lat: 52.526,
+    lng: 13.368,
+    zoom: 9.1,
+    sports: ["tennis", "padel"],
+    externalBooking: true,
+    locationIds: [],
   },
 };
 
@@ -92,7 +107,12 @@ export const RECUS_HEADERS = {
 export const SPORT_ID_TENNIS = "bd745b6e-1dd6-43e2-a69f-06f094808a96";
 export const SPORT_ID_PICKLEBALL = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 
-export type Sport = "tennis" | "pickleball";
+export const SPORTS = {
+  tennis: { label: "Tennis", icon: "🎾" },
+  pickleball: { label: "Pickleball", icon: "🏓" },
+  padel: { label: "Padel", icon: "🎾" },
+};
+export type Sport = keyof typeof SPORTS;
 
 // Cache durations
 export const AVAILABILITY_CACHE_SECONDS = 120; // 2 min — browsers refetch per-court availability on each refresh

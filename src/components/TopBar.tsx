@@ -1,15 +1,9 @@
 "use client";
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { TimeSince } from "./TimeSince";
 import type { Sport, CityId } from "@/lib/constants";
-import { CITIES } from "@/lib/constants";
+import { CITIES, SPORTS } from "@/lib/constants";
 import type { UserLocationStatus } from "@/hooks/useUserLocation";
 
 interface TopBarProps {
@@ -20,6 +14,8 @@ interface TopBarProps {
   sport: Sport;
   city: CityId;
   courtCount: number;
+  onCityChange: (city: CityId) => void;
+  onSportChange: (sport: Sport) => void;
   userLocationStatus: UserLocationStatus;
   onRefresh: () => void;
   onRequestLocation: () => void;
@@ -35,6 +31,8 @@ export function TopBar({
   sport,
   city,
   courtCount,
+  onCityChange,
+  onSportChange,
   userLocationStatus,
   onRefresh,
   onRequestLocation,
@@ -46,18 +44,18 @@ export function TopBar({
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const cityConfig = CITIES[city];
-  const sportEmoji = sport === "tennis" ? "🎾" : "🏓";
-  const sportLabel = sport === "tennis" ? "Tennis" : "Pickleball";
+  const selectorClass =
+    "min-w-0 flex-1 rounded-lg bg-gray-100 px-2 py-2 text-sm font-medium text-gray-800 hover:bg-gray-200 sm:flex-none";
   const locationLabel =
     userLocationStatus === "requesting"
       ? "Locating…"
       : userLocationStatus === "resolved"
-      ? "My location"
-      : userLocationStatus === "denied"
-      ? "Location blocked"
-      : userLocationStatus === "unsupported"
-      ? "Location unavailable"
-      : "Use my location";
+        ? "My location"
+        : userLocationStatus === "denied"
+          ? "Location blocked"
+          : userLocationStatus === "unsupported"
+            ? "Location unavailable"
+            : "Use my location";
 
   useEffect(() => {
     if (!showMenu) return;
@@ -68,8 +66,7 @@ export function TopBar({
     }
 
     document.addEventListener("pointerdown", handleOutsidePointer, true);
-    return () =>
-      document.removeEventListener("pointerdown", handleOutsidePointer, true);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointer, true);
   }, [showMenu]);
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -82,41 +79,64 @@ export function TopBar({
   };
 
   return (
-    <div className="absolute top-0 left-0 right-0 z-10 bg-white/90 backdrop-blur-sm border-b shadow-sm">
-      <div className="flex items-center justify-between px-4 py-2.5">
+    <div className="relative z-10 shrink-0 border-b border-gray-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
         {/* Left: title + search trigger */}
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="text-base font-bold truncate">
-            {sportEmoji} {cityConfig?.shortLabel ?? city} {sportLabel}
-          </h1>
-          <span className="text-xs text-gray-400 hidden sm:inline">
-            · {courtCount} court{courtCount !== 1 ? "s" : ""}
+          <h1 className="text-base font-bold truncate">🎾 Court Finder</h1>
+          <span className="text-xs text-gray-500 hidden lg:inline">
+            · {courtCount} venue{courtCount !== 1 ? "s" : ""}
           </span>
 
           {/* Search trigger */}
           <button
             onClick={onShowSearch}
             aria-label="Search courts"
-            className="hidden sm:flex items-center gap-2 px-3 py-1 text-xs text-gray-400 bg-gray-100 hover:bg-gray-200 border rounded-lg transition-colors ml-1"
+            className="hidden lg:flex items-center gap-2 px-3 py-1 text-xs text-gray-400 bg-gray-100 hover:bg-gray-200 border rounded-lg transition-colors ml-1"
           >
             🔍 Search
-            <kbd className="px-1 py-0.5 text-[10px] font-medium bg-white border rounded">
-              ⌘K
-            </kbd>
+            <kbd className="px-1 py-0.5 text-[10px] font-medium bg-white border rounded">⌘K</kbd>
           </button>
           <button
             onClick={onShowSearch}
             aria-label="Search courts"
-            className="sm:hidden px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+            className="lg:hidden px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded transition-colors"
           >
             🔍
           </button>
         </div>
 
+        <div className="order-last flex w-full gap-2 md:order-none md:w-auto">
+          <select
+            aria-label="City"
+            value={city}
+            className={selectorClass}
+            onChange={(e) => onCityChange(e.target.value)}
+          >
+            {Object.entries(CITIES).map(([id, c]) => (
+              <option key={id} value={id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Sport"
+            value={sport}
+            className={selectorClass}
+            onChange={(e) => onSportChange(e.target.value as Sport)}
+          >
+            {cityConfig.sports.map((s) => (
+              <option key={s} value={s}>
+                {SPORTS[s].label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {/* Right: controls */}
         <div className="flex items-center gap-1.5 text-sm text-gray-600 flex-shrink-0">
-          {loading && hasData && (
-            <span className="animate-pulse text-xs">Refreshing...</span>
+          {loading && hasData && !cityConfig.externalBooking && (
+            <span className="hidden xl:inline animate-pulse text-xs">Refreshing...</span>
           )}
           {fetchedAt && !loading && (
             <span className="hidden sm:inline">
@@ -124,31 +144,30 @@ export function TopBar({
             </span>
           )}
 
-          <button
-            onClick={onRefresh}
-            disabled={loading}
-            aria-label="Refresh courts"
-            className="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded disabled:opacity-50 transition-colors"
-          >
-            ↻
-          </button>
+          {!cityConfig.externalBooking && (
+            <button
+              onClick={onRefresh}
+              disabled={loading}
+              aria-label="Refresh courts"
+              className="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded disabled:opacity-50 transition-colors"
+            >
+              ↻
+            </button>
+          )}
 
           <button
             onClick={onRequestLocation}
-            disabled={
-              userLocationStatus === "requesting" ||
-              userLocationStatus === "unsupported"
-            }
+            disabled={userLocationStatus === "requesting" || userLocationStatus === "unsupported"}
             aria-label={locationLabel}
             title={locationLabel}
             className={`px-2 py-1 text-xs rounded transition-colors disabled:opacity-50 ${
               userLocationStatus === "resolved"
                 ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
                 : userLocationStatus === "denied"
-                ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
-                : userLocationStatus === "unsupported"
-                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                : "bg-gray-100 hover:bg-gray-200"
+                  ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
+                  : userLocationStatus === "unsupported"
+                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                    : "bg-gray-100 hover:bg-gray-200"
             }`}
           >
             {userLocationStatus === "requesting" ? "📡" : "📍"}
@@ -158,19 +177,13 @@ export function TopBar({
           <button
             onClick={onToggleView}
             className="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded transition-colors"
-            aria-label={
-              viewMode === "map" ? "Switch to list view" : "Switch to map view"
-            }
+            aria-label={viewMode === "map" ? "Switch to list view" : "Switch to map view"}
           >
-            {viewMode === "map" ? "📋" : "🗺️"}
+            {viewMode === "map" ? "List" : "Map"}
           </button>
 
           {/* Menu button */}
-          <div
-            ref={menuRef}
-            className="relative"
-            onKeyDown={handleMenuKeyDown}
-          >
+          <div ref={menuRef} className="relative" onKeyDown={handleMenuKeyDown}>
             <button
               ref={menuButtonRef}
               onClick={() => setShowMenu(!showMenu)}
@@ -197,13 +210,7 @@ export function TopBar({
   );
 }
 
-function MenuLink({
-  children,
-  href,
-}: {
-  children: React.ReactNode;
-  href: string;
-}) {
+function MenuLink({ children, href }: { children: React.ReactNode; href: string }) {
   return (
     <a
       href={href}

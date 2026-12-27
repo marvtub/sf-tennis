@@ -4,7 +4,7 @@ test("keeps documentation navigation and interactions usable", async ({ page }) 
   await page.goto("/docs");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "SF Tennis" }),
+    page.getByRole("heading", { level: 1, name: "Court Finder" }),
   ).toBeVisible();
 
   const fragmentTargets = await page.locator('a[href^="#"]').evaluateAll((links) =>

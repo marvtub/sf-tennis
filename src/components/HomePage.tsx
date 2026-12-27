@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useCourts } from "@/hooks/useCourts";
 import { useTravelTimes } from "@/hooks/useTravelTimes";
@@ -12,49 +13,66 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { WebMcpBridge } from "@/components/WebMcpBridge";
 import { applyFilter, getAvailableDates } from "@/lib/filter";
 
-const MapView = dynamic(
-  () => import("@/components/MapView").then((m) => m.MapView),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-gray-100 text-sm text-gray-500">
-        Loading map...
-      </div>
-    ),
-  }
-);
+const MapView = dynamic(() => import("@/components/MapView").then((m) => m.MapView), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full items-center justify-center bg-gray-100 text-sm text-gray-500">
+      Loading map...
+    </div>
+  ),
+});
 const LocationList = dynamic(
   () => import("@/components/LocationList").then((m) => m.LocationList),
   { ssr: false }
 );
-const CourtPanel = dynamic(
-  () => import("@/components/CourtPanel").then((m) => m.CourtPanel),
-  { ssr: false }
-);
+const CourtPanel = dynamic(() => import("@/components/CourtPanel").then((m) => m.CourtPanel), {
+  ssr: false,
+});
 const CommandPalette = dynamic(
   () => import("@/components/CommandPalette").then((m) => m.CommandPalette),
   { ssr: false }
 );
 import type { AvailabilityFilter } from "@/types";
-import type { Sport, CityId } from "@/lib/constants";
+import { CITIES, DEFAULT_CITY, type Sport, type CityId } from "@/lib/constants";
 
 export default function HomePage() {
-  // City + Sport — clear selection when switching
-  const [city, setCity] = useState<CityId>("sf");
-  const [sport, setSport] = useState<Sport>("tennis");
+  const params = useSearchParams();
+  const requestedCity = params.get("city");
+  const city = requestedCity && Object.hasOwn(CITIES, requestedCity) ? requestedCity : DEFAULT_CITY;
+  const config = CITIES[city];
+  const sport = config.sports.find((s) => s === params.get("sport")) ?? "tennis";
 
-  const handleCityChange = useCallback((c: CityId) => {
-    setCity(c);
+  function changeSelection(nextCity: CityId, nextSport: Sport) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("city", nextCity);
+    url.searchParams.set(
+      "sport",
+      CITIES[nextCity].sports.includes(nextSport) ? nextSport : "tennis"
+    );
+    window.history.replaceState(null, "", url);
     setSelectedId(null);
-  }, []);
-  const handleSportChange = useCallback((s: Sport) => {
-    setSport(s);
-    setSelectedId(null);
-  }, []);
+    if (city !== nextCity) {
+      setFilter({ date: null, timeFrom: null, timeTo: null });
+      setViewMode(CITIES[nextCity].externalBooking ? "list" : "map");
+    }
+  }
+  const handleCityChange = (c: CityId) => changeSelection(c, sport);
+  const handleSportChange = (s: Sport) => changeSelection(city, s);
 
   // Data hooks
   const { courts: rawCourts, fetchedAt, loadId, loading, error, refresh } = useCourts(sport, city);
-  const userLocation = useUserLocation(city);
+  const position = useUserLocation(city);
+  // A saved California position must not pull the map back across the Atlantic.
+  const userLocation =
+    Math.abs(position.lng - config.lng) > 2 || Math.abs(position.lat - config.lat) > 2
+      ? {
+          ...position,
+          lat: config.lat,
+          lng: config.lng,
+          isDefault: true,
+          status: "fallback" as const,
+        }
+      : position;
   const travelTimes = useTravelTimes(rawCourts, userLocation, loadId);
 
   // UI state
@@ -65,7 +83,7 @@ export default function HomePage() {
     timeFrom: null,
     timeTo: null,
   });
-  const [viewMode, setViewMode] = useState<"map" | "list">("map");
+  const [viewMode, setViewMode] = useState<"map" | "list">(config.externalBooking ? "list" : "map");
   const [showSearch, setShowSearch] = useState(false);
 
   // ⌘K / Ctrl+K shortcut
@@ -83,13 +101,10 @@ export default function HomePage() {
 
   // Derived data
   const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
-  const availableDates = useMemo(
-    () => getAvailableDates(rawCourts),
-    [rawCourts]
-  );
+  const availableDates = useMemo(() => getAvailableDates(rawCourts), [rawCourts]);
   const courts = useMemo(
-    () => applyFilter(rawCourts, filter),
-    [rawCourts, filter]
+    () => (config.externalBooking ? rawCourts : applyFilter(rawCourts, filter)),
+    [rawCourts, filter, config]
   );
   const selectedCourt = courts.find((c) => c.id === selectedId) ?? null;
 
@@ -98,25 +113,15 @@ export default function HomePage() {
       <main className="flex min-h-screen items-center justify-center">
         <div className="text-center p-8">
           <h1 className="text-2xl font-bold mb-4">🎾 Court Finder</h1>
-          <p className="text-red-600">
-            Missing NEXT_PUBLIC_MAPBOX_TOKEN environment variable.
-          </p>
+          <p className="text-red-600">Missing NEXT_PUBLIC_MAPBOX_TOKEN environment variable.</p>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden">
+    <main className="relative flex h-dvh w-full flex-col overflow-hidden">
       <WebMcpBridge />
-      <div className="sr-only">
-        <h1>SF Tennis live public court availability</h1>
-        <p>
-          Find real-time tennis and pickleball court availability in San
-          Francisco and Mountain View. Developers can use /llms.txt, /docs.md,
-          and /openapi.json for machine-readable instructions and API access.
-        </p>
-      </div>
       <TopBar
         loading={loading}
         hasData={rawCourts.length > 0}
@@ -125,6 +130,8 @@ export default function HomePage() {
         sport={sport}
         city={city}
         courtCount={courts.length}
+        onCityChange={handleCityChange}
+        onSportChange={handleSportChange}
         userLocationStatus={userLocation.status}
         onRefresh={refresh}
         onRequestLocation={() => userLocation.requestLocation({ forceFresh: true })}
@@ -132,14 +139,9 @@ export default function HomePage() {
         onShowSearch={() => setShowSearch(true)}
       />
 
-      {/* Loading state */}
-      {loading && rawCourts.length === 0 && <LoadingSkeleton />}
-
-      {/* Error banner */}
-      {error && <ErrorBanner message={error} onRetry={refresh} />}
-
-      {/* Main content — single row top bar = 48px */}
-      <div className="absolute inset-0 pt-12">
+      <div className="relative min-h-0 flex-1 bg-gray-50">
+        {loading && rawCourts.length === 0 && !config.externalBooking && <LoadingSkeleton />}
+        {error && <ErrorBanner message={error} onRetry={refresh} />}
         <ErrorBoundary>
           {viewMode === "map" ? (
             <MapView
@@ -151,13 +153,19 @@ export default function HomePage() {
               userLocation={userLocation}
               city={city}
             />
+          ) : loading && rawCourts.length === 0 ? (
+            <p role="status" className="p-6 text-center text-sm text-gray-500">
+              Loading venues…
+            </p>
           ) : (
             <LocationList
+              key={`${city}-${sport}`}
               courts={courts}
               travelTimes={travelTimes}
               onSelectCourt={setSelectedId}
               selectedId={selectedId}
-              loading={travelTimes.size === 0 && rawCourts.length > 0}
+              fromCityCenter={userLocation.isDefault}
+              loading={!config.externalBooking && travelTimes.size === 0 && rawCourts.length > 0}
             />
           )}
         </ErrorBoundary>

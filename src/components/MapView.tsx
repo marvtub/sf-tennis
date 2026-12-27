@@ -155,7 +155,7 @@ const CourtMarker = memo(
             isSelected={isSelected}
             onClick={handleClick}
           />
-          <TravelBadgeMini travelTime={travelTime} />
+          {!location.booking && <TravelBadgeMini travelTime={travelTime} />}
         </div>
       </Marker>
     );

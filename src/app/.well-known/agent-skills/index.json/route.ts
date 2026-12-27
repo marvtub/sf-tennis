@@ -10,7 +10,7 @@ export async function GET() {
         name: "sf-tennis",
         type: "skill-md",
         description:
-          "Use SF Tennis to find public tennis or pickleball court availability and plan sessions.",
+          "Use Court Finder for Berlin tennis and padel bookings or California tennis and pickleball times.",
         url: "/.well-known/agent-skills/sf-tennis/SKILL.md",
         digest: await sha256Digest(SKILL_MD),
       },

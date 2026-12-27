@@ -177,6 +177,31 @@ describe("GET /api/courts", () => {
     }
   );
 
+  it.each(["tennis", "padel"])("returns external Berlin %s calendars without rec.us", async (sport) => {
+    const response = await GET(new NextRequest(`https://example.com/api/courts?city=berlin&sport=${sport}`));
+    const data = await response.json();
+    expect(data).toMatchObject({ sport, city: "berlin", slotsPending: false });
+    expect(data.courts.length).toBeGreaterThan(0);
+    expect(new Set(data.courts.map((v: CourtLocation) => v.id)).size).toBe(data.courts.length);
+    expect(new Set(data.courts.map((v: CourtLocation) => v.booking?.url)).size).toBe(data.courts.length);
+    for (const venue of data.courts) {
+      expect(venue.availabilityStatus).toBe("external");
+      expect(venue.booking.courtCount).toBeGreaterThan(0);
+      if (venue.booking.setting === "Indoor & outdoor") {
+        expect(venue.booking.indoorCount).toBeGreaterThan(0);
+        expect(venue.booking.indoorCount).toBeLessThan(venue.booking.courtCount);
+      }
+      expect(venue.booking.url).toMatch(/^https:\/\//);
+    }
+    expect(fetchAllCourts).not.toHaveBeenCalled();
+  });
+
+  it.each(["city=berlin&sport=pickleball", "city=sf&sport=padel"])("rejects unsupported %s", async (query) => {
+    const response = await GET(new NextRequest(`https://example.com/api/courts?${query}`));
+    expect(response.status).toBe(400);
+    expect(fetchAllCourts).not.toHaveBeenCalled();
+  });
+
   it.each(["pickelball", "", "TENNIS"])(
     "rejects invalid sport=%s without fetching availability",
     async (sport) => {

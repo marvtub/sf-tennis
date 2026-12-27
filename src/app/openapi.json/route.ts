@@ -5,10 +5,10 @@ export const dynamic = "force-static";
 const openapi = {
   openapi: "3.1.0",
   info: {
-    title: "SF Tennis API",
+    title: "Court Finder API",
     version: "1.0.0",
     description:
-      "Public court availability and travel estimates for SF Tennis.",
+      "Court locations, booking links and travel estimates for Court Finder.",
     license: {
       name: "ISC",
     },
@@ -41,19 +41,19 @@ const openapi = {
         tags: ["Availability"],
         summary: "List public court metadata.",
         description:
-          "Returns tennis or pickleball court metadata for San Francisco or Mountain View. No authentication required. Live availableSlots are always empty server-side (slotsPending is true) because rec.us blocks server runtimes; browsers fetch live slots from rec.us directly.",
+          "Berlin: tennis or padel venues with booking.url and external availability. San Francisco and Mountain View: tennis or pickleball metadata with slotsPending:true. No authentication required. Live slots are not returned by this endpoint.",
 
         parameters: [
           {
             name: "sport",
             in: "query",
-            schema: { type: "string", enum: ["tennis", "pickleball"] },
+            schema: { type: "string", enum: ["tennis", "pickleball", "padel"] },
             required: false,
           },
           {
             name: "city",
             in: "query",
-            schema: { type: "string", enum: ["sf", "mountain-view"] },
+            schema: { type: "string", enum: ["sf", "mountain-view", "berlin"] },
             required: false,
           },
         ],
@@ -164,13 +164,13 @@ const openapi = {
         type: "object",
         required: ["sport", "city", "fetchedAt", "courts", "slotsPending"],
         properties: {
-          sport: { type: "string", enum: ["tennis", "pickleball"] },
-          city: { type: "string", enum: ["sf", "mountain-view"] },
+          sport: { type: "string", enum: ["tennis", "pickleball", "padel"] },
+          city: { type: "string", enum: ["sf", "mountain-view", "berlin"] },
           fetchedAt: { type: "string", format: "date-time" },
           slotsPending: {
             type: "boolean",
             description:
-              "Always true: live slots are filled in by the browser app, not the API.",
+              "True for rec.us; false for Berlin, where times are only available on the venue calendar.",
           },
           courts: {
             type: "array",
@@ -205,7 +205,19 @@ const openapi = {
           totalSlotsWeek: { type: "number" },
           availabilityStatus: {
             type: "string",
-            enum: ["available", "later", "full"],
+            enum: ["available", "later", "full", "external"],
+          },
+          booking: {
+            type: "object",
+            description: "For external venues use this calendar. Empty courts and zero totals do not indicate availability.",
+            required: ["provider", "url", "setting", "courtCount"],
+            properties: {
+              provider: { type: "string" },
+              url: { type: "string", format: "uri" },
+              setting: { type: "string" },
+              courtCount: { type: "integer", minimum: 1, description: "Listed seasonal courts, not current openings." },
+              indoorCount: { type: "integer", minimum: 1, description: "Indoor subset for mixed venues." },
+            },
           },
         },
       },

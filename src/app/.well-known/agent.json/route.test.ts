@@ -32,7 +32,7 @@ describe("legacy agent-card routes", () => {
       expect(body).toEqual({
         error: "A2A service unavailable",
         message:
-          "SF Tennis does not implement an A2A service. Use its public API discovery documents instead.",
+          "Court Finder does not implement an A2A service. Use its public API discovery documents instead.",
         links: {
           documentation: "https://tennis.marvinaziz.de/docs",
           openapi: "https://tennis.marvinaziz.de/openapi.json",

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import type { CourtLocation, TravelTime, AvailabilityFilter } from "@/types";
 import type { Sport, CityId, CityConfig } from "@/lib/constants";
-import { CITIES } from "@/lib/constants";
+import { CITIES, SPORTS } from "@/lib/constants";
 import type { UserLocationStatus } from "@/hooks/useUserLocation";
 
 interface CommandPaletteProps {
@@ -161,20 +161,12 @@ export function CommandPalette({
           active: id === city,
         });
       }
-      result.push({
-        type: "sport",
-        id: "sport-tennis",
-        sport: "tennis",
-        label: "🎾 Tennis",
-        active: sport === "tennis",
-      });
-      result.push({
-        type: "sport",
-        id: "sport-pickleball",
-        sport: "pickleball",
-        label: "🏓 Pickleball",
-        active: sport === "pickleball",
-      });
+      for (const s of CITIES[city].sports) {
+        result.push({ type: "sport", id: `sport-${s}`, sport: s,
+          label: `${SPORTS[s].icon} ${SPORTS[s].label}`, active: sport === s });
+      }
+    }
+    if (!q && !CITIES[city].externalBooking) {
       result.push({
         type: "filter",
         id: "filter-any",
@@ -354,7 +346,7 @@ export function CommandPalette({
         {!query && (
           <div className="flex items-center gap-1.5 px-4 py-2 border-b bg-gray-50/50 flex-wrap flex-shrink-0">
             <Pill>{CITIES[city]?.shortLabel ?? city}</Pill>
-            <Pill>{sport === "tennis" ? "🎾 Tennis" : "🏓 Pickleball"}</Pill>
+            <Pill>{SPORTS[sport].icon} {SPORTS[sport].label}</Pill>
             {filter.weekendOnly ? (
               <Pill onRemove={() => onFilterChange({ ...filter, weekendOnly: false })}>
                 🌴 Weekend
@@ -376,7 +368,7 @@ export function CommandPalette({
               </Pill>
             )}
             <span className="text-xs text-gray-400 ml-auto whitespace-nowrap">
-              {sortedCourts.length} court{sortedCourts.length !== 1 ? "s" : ""}
+              {sortedCourts.length} venue{sortedCourts.length !== 1 ? "s" : ""}
             </span>
           </div>
         )}
@@ -444,9 +436,10 @@ export function CommandPalette({
           <MobileTabButton
             active={mobileTab === "sport"}
             onClick={() => setMobileTab("sport")}
-            icon={sport === "tennis" ? "🎾" : "🏓"}
-            label={sport === "tennis" ? "Tennis" : "Pickleball"}
+            icon={SPORTS[sport].icon}
+            label={SPORTS[sport].label}
           />
+          {!CITIES[city].externalBooking && <>
           <MobileTabButton
             active={mobileTab === "day"}
             onClick={() => setMobileTab("day")}
@@ -459,6 +452,7 @@ export function CommandPalette({
             icon="⏰"
             label={filter.timeFrom ? filter.timeFrom : "Time"}
           />
+          </>}
         </div>
       </div>
     </div>
@@ -585,16 +579,10 @@ function MobileContent({
   if (tab === "sport") {
     return (
       <div className="divide-y">
-        <MobileOptionRow
-          label="🎾 Tennis"
-          active={sport === "tennis"}
-          onSelect={() => onSportChange("tennis")}
-        />
-        <MobileOptionRow
-          label="🏓 Pickleball"
-          active={sport === "pickleball"}
-          onSelect={() => onSportChange("pickleball")}
-        />
+        {CITIES[city].sports.map((s) => (
+          <MobileOptionRow key={s} label={`${SPORTS[s].icon} ${SPORTS[s].label}`}
+            active={sport === s} onSelect={() => onSportChange(s)} />
+        ))}
       </div>
     );
   }
@@ -741,7 +729,7 @@ function MobileCourtRow({
     >
       <span
         className={`w-3 h-3 rounded-full flex-shrink-0 ${
-          court.availabilityStatus === "available"
+          court.booking ? "bg-indigo-600" : court.availabilityStatus === "available"
             ? "bg-green-500"
             : court.availabilityStatus === "later"
             ? "bg-yellow-500"
@@ -755,7 +743,7 @@ function MobileCourtRow({
       <div className="flex flex-col items-end gap-0.5 flex-shrink-0 text-xs text-gray-500">
         {walkMin != null && <span>🚶 {walkMin}m</span>}
         <span className="text-gray-400">
-          {court.totalSlotsToday > 0
+          {court.booking ? court.booking.provider : court.totalSlotsToday > 0
             ? `${court.totalSlotsToday} today`
             : `${court.totalSlotsWeek} wk`}
         </span>
@@ -880,7 +868,7 @@ function DesktopCourtRow({
     >
       <span
         className={`w-2 h-2 rounded-full flex-shrink-0 ${
-          court.availabilityStatus === "available"
+          court.booking ? "bg-indigo-600" : court.availabilityStatus === "available"
             ? "bg-green-500"
             : court.availabilityStatus === "later"
             ? "bg-yellow-500"
@@ -894,7 +882,7 @@ function DesktopCourtRow({
       <div className="flex items-center gap-2 flex-shrink-0 text-xs text-gray-400">
         {walkMin != null && <span>🚶 {walkMin}m</span>}
         <span>
-          {court.totalSlotsToday > 0
+          {court.booking ? court.booking.provider : court.totalSlotsToday > 0
             ? `${court.totalSlotsToday} today`
             : `${court.totalSlotsWeek} wk`}
         </span>

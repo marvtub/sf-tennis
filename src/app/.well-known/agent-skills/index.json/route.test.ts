@@ -39,7 +39,7 @@ describe("agent skill discovery routes", () => {
           name: "sf-tennis",
           type: "skill-md",
           description:
-            "Use SF Tennis to find public tennis or pickleball court availability and plan sessions.",
+            "Use Court Finder for Berlin tennis and padel bookings or California tennis and pickleball times.",
           url: "/.well-known/agent-skills/sf-tennis/SKILL.md",
           digest: await sha256Digest(skillMarkdown),
         },
@@ -52,7 +52,7 @@ describe("agent skill discovery routes", () => {
     );
     expect(skillResponse.headers.get("Cache-Control")).toBe(CACHE_POLICY);
     expect(skillMarkdown).toContain("---\nname: sf-tennis\n");
-    expect(skillMarkdown).toContain("# SF Tennis");
+    expect(skillMarkdown).toContain("# Court Finder");
     expect(skillMarkdown).toContain("## Public availability workflow");
   });
 });

@@ -40,6 +40,11 @@ export function useCourts(sport: Sport = "tennis", city: CityId = "sf"): CourtsD
       const data = await res.json();
       if (!isLatest()) return;
       const metadata: CourtLocation[] = data.courts;
+      if (data.slotsPending === false) {
+        setCourts(metadata);
+        setLoadId(requestId);
+        return;
+      }
       setFetchedAt(data.fetchedAt);
 
       // 2. Live availability straight from rec.us in the browser.
@@ -92,6 +97,9 @@ export function useCourts(sport: Sport = "tennis", city: CityId = "sf"): CourtsD
   }, [sport, city]);
 
   useEffect(() => {
+    // Never leave the previous sport or city's pins up during a load or failure.
+    setCourts([]);
+    setFetchedAt(null);
     fetchCourts();
     return () => {
       latestRequestId.current += 1;

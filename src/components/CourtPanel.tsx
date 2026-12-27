@@ -21,6 +21,7 @@ export function CourtPanel({
   originLng,
 }: CourtPanelProps) {
   const titleId = useId();
+  const { booking } = location;
 
   return (
     <div
@@ -36,7 +37,7 @@ export function CourtPanel({
               {location.name}
             </h2>
           </div>
-          <p className="text-sm text-gray-500 truncate">{location.address}</p>
+          <p className="text-sm text-gray-500">{location.address}</p>
         </div>
         <button
           onClick={onClose}
@@ -49,23 +50,27 @@ export function CourtPanel({
 
       {/* Quick stats + travel */}
       <div className="px-4 py-3 border-b">
-        <div className="grid grid-cols-3 gap-2 text-center text-sm mb-3">
-          <div>
-            <div className="font-bold text-lg">{location.courts.length}</div>
-            <div className="text-gray-500">Courts</div>
-          </div>
-          <div>
-            <div className="font-bold text-lg text-green-600">
-              {location.totalSlotsToday}
+        {booking ? (
+          <p className="text-sm mb-2">
+            <strong>{booking.courtCount} courts · {booking.setting}</strong>
+            <br />Check times and prices on {booking.provider}.
+          </p>
+        ) : (
+          <div className="grid grid-cols-3 gap-2 text-center text-sm mb-3">
+            <div>
+              <div className="font-bold text-lg">{location.courts.length}</div>
+              <div className="text-gray-500">Courts</div>
             </div>
-            <div className="text-gray-500">Today</div>
+            <div>
+              <div className="font-bold text-lg text-green-600">{location.totalSlotsToday}</div>
+              <div className="text-gray-500">Today</div>
+            </div>
+            <div>
+              <div className="font-bold text-lg">{location.totalSlotsWeek}</div>
+              <div className="text-gray-500">This week</div>
+            </div>
           </div>
-          <div>
-            <div className="font-bold text-lg">{location.totalSlotsWeek}</div>
-            <div className="text-gray-500">This week</div>
-          </div>
-        </div>
-
+        )}
         {/* Travel times */}
         {travelTime && (
           <TravelBadge
@@ -82,39 +87,37 @@ export function CourtPanel({
       <div className="px-4 py-3 border-b space-y-1.5 text-sm">
         {location.hoursOfOperation && (
           <p>
-            <span className="text-gray-500">Hours:</span>{" "}
-            {location.hoursOfOperation}
+            <span className="text-gray-500">Hours:</span> {location.hoursOfOperation}
           </p>
         )}
         {location.gettingThereInfo && (
           <p>
-            <span className="text-gray-500">Getting there:</span>{" "}
-            {location.gettingThereInfo}
+            <span className="text-gray-500">Getting there:</span> {location.gettingThereInfo}
           </p>
         )}
         {location.accessInfo && (
           <p>
-            <span className="text-gray-500">Access:</span>{" "}
-            {location.accessInfo}
+            <span className="text-gray-500">Access:</span> {location.accessInfo}
           </p>
         )}
       </div>
 
-      {/* 7-day availability grid */}
-      <div className="px-4 py-3 border-b">
-        <h3 className="font-semibold mb-2">Available Slots</h3>
-        <SlotGrid courts={location.courts} />
-      </div>
+      {!booking && (
+        <div className="px-4 py-3 border-b">
+          <h3 className="font-semibold mb-2">Available Slots</h3>
+          <SlotGrid courts={location.courts} />
+        </div>
+      )}
 
       {/* Booking link */}
       <div className="px-4 py-3">
         <a
-          href={`https://www.rec.us/locations/${location.id}?tab=calendar`}
+          href={booking?.url ?? `https://www.rec.us/locations/${location.id}?tab=calendar`}
           target="_blank"
           rel="noopener noreferrer"
           className="block w-full text-center py-2.5 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm transition-colors"
         >
-          Open calendar on rec.us →
+          {booking ? `Book on ${booking.provider} ↗` : "Open calendar on rec.us →"}
         </a>
       </div>
     </div>

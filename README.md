@@ -1,7 +1,6 @@
-# SF Tennis
+# Court Finder
 
-Real-time public tennis and pickleball availability for San Francisco and
-Mountain View.
+[Berlin tennis](https://tennis.marvinaziz.de/?city=berlin&sport=tennis) and [padel](https://tennis.marvinaziz.de/?city=berlin&sport=padel) booking calendars, plus live tennis and pickleball availability for San Francisco and Mountain View.
 
 [Live app](https://tennis.marvinaziz.de) |
 [Docs](https://tennis.marvinaziz.de/docs) |
@@ -9,13 +8,13 @@ Mountain View.
 
 <!-- README preview (animated, no sound). Click for the project page. -->
 
-[![SF Tennis demo](.github/demo.gif)](https://tennis.marvinaziz.de)
+[![California demo](.github/demo.gif)](https://tennis.marvinaziz.de)
 
 ## What It Does
 
-SF Tennis is a map-first browser for public court availability. It pulls actual
-slot-level openings from rec.us, adds weather and travel context, and keeps a
-small public API surface for users, agents, and scripts.
+Choose a city and sport to see venues on a map or in a list. Share the URL to open the same city and sport.
+
+Berlin venues are maintained in `src/lib/berlin.ts`. Their `availabilityStatus` is `external`, `slotsPending` is false and `booking.url` links to the provider. Empty court arrays and zero totals are not availability data.
 
 - Shows live tennis and pickleball slots for San Francisco and Mountain View.
 - Fetches per-court rec.us availability in the browser instead of relying on stale bulk slots (rec.us blocks server runtimes; `/api/courts` returns metadata with `slotsPending: true`).
@@ -55,8 +54,8 @@ curl 'https://tennis.marvinaziz.de/api/health'
 
 Supported query values:
 
-- `sport`: `tennis` or `pickleball`
-- `city`: `sf` or `mountain-view`
+- `city=berlin`: `sport=tennis` or `sport=padel`
+- `city=sf` or `city=mountain-view`: `sport=tennis` or `sport=pickleball`
 - `origin`: `lat,lng`
 - `locations`: pipe-delimited `id:lat,lng` entries, capped at 50 locations
 

@@ -148,7 +148,7 @@ function asOptionalString(value: unknown): string | null {
 
 async function fetchJson(input: string): Promise<unknown> {
   const res = await fetch(input);
-  if (!res.ok) throw new Error(`SF Tennis API returned ${res.status}`);
+  if (!res.ok) throw new Error(`Court Finder API returned ${res.status}`);
   return res.json();
 }
 
@@ -209,6 +209,9 @@ function trimLocation(loc: CourtLocation): TrimmedLocation {
  * tool output.
  */
 async function executeFindSlots(input: Record<string, unknown>): Promise<string> {
+  if (input.city === "berlin" || input.sport === "padel") {
+    throw new Error("For Berlin, use sf_tennis_get_courts and check booking.url for times. Live slots are California only.");
+  }
   const sport = asChoice(input.sport, "tennis", ["tennis", "pickleball"]) as Sport;
   const city = asChoice(input.city, "sf", ["sf", "mountain-view"]) as CityId;
   const filter: AvailabilityFilter = {
@@ -219,7 +222,7 @@ async function executeFindSlots(input: Record<string, unknown>): Promise<string>
   };
 
   const metaRes = await fetch(`/api/courts?sport=${sport}&city=${city}`);
-  if (!metaRes.ok) throw new Error(`SF Tennis API returned ${metaRes.status}`);
+  if (!metaRes.ok) throw new Error(`Court Finder API returned ${metaRes.status}`);
   const meta = (await metaRes.json()) as { courts: CourtLocation[]; fetchedAt: string };
 
   const { startDate, endDate } = availabilityWindow();
@@ -278,26 +281,26 @@ function buildTools(): WebMcpTool[] {
     {
       name: "sf_tennis_get_courts",
       description:
-        "Court metadata for SF Tennis: locations, courts, pricing, booking links. " +
-        "availableSlots is always empty and totals are zero server-side (slotsPending:true) " +
-        "because rec.us blocks server runtimes. Use sf_tennis_find_slots for live openings.",
+        "Court Finder metadata. Berlin tennis and padel: check booking.url for times. " +
+        "California tennis and pickleball: availableSlots is empty server-side (slotsPending:true). " +
+        "Use sf_tennis_find_slots for California live openings.",
       inputSchema: {
         type: "object",
         properties: {
-          sport: { type: "string", enum: ["tennis", "pickleball"] },
-          city: { type: "string", enum: ["sf", "mountain-view"] },
+          sport: { type: "string", enum: ["tennis", "pickleball", "padel"] },
+          city: { type: "string", enum: ["sf", "mountain-view", "berlin"] },
         },
       },
       execute: async (input) => {
-        const sport = asChoice(input.sport, "tennis", ["tennis", "pickleball"]);
-        const city = asChoice(input.city, "sf", ["sf", "mountain-view"]);
+        const sport = asChoice(input.sport, "tennis", ["tennis", "pickleball", "padel"]);
+        const city = asChoice(input.city, "sf", ["sf", "mountain-view", "berlin"]);
         return JSON.stringify(await fetchJson(`/api/courts?sport=${sport}&city=${city}`));
       },
     },
     {
       name: "sf_tennis_find_slots",
       description:
-        "Live bookable court openings from SF Tennis, computed in the page where rec.us is reachable. " +
+        "Live California court openings from Court Finder, computed in the page where rec.us is reachable. " +
         "Same pipeline as the site UI: metadata plus per-court rec.us availability, filtered to your query. " +
         "Prefer passing a specific date; week-wide queries return large payloads. Times are America/Los_Angeles.",
       inputSchema: {
@@ -327,7 +330,7 @@ function buildTools(): WebMcpTool[] {
     {
       name: "sf_tennis_get_directions",
       description:
-        "Walking and driving estimates from an origin to court locations via the SF Tennis Mapbox proxy, " +
+        "Walking and driving estimates from an origin to court locations via the Court Finder Mapbox proxy, " +
         "plus a Google Maps transit link per location. Pass origin explicitly as 'lat,lng'; omit it for the " +
         "San Francisco default. Never use the visitor's geolocation without asking. Max 50 destinations.",
       inputSchema: {
@@ -354,11 +357,11 @@ function buildTools(): WebMcpTool[] {
     },
     {
       name: "sf_tennis_get_docs",
-      description: "Fetch the SF Tennis llms.txt guide for API usage instructions.",
+      description: "Fetch the Court Finder llms.txt guide for API usage instructions.",
       inputSchema: { type: "object", properties: {} },
       execute: async () => {
         const res = await fetch("/llms.txt");
-        if (!res.ok) throw new Error(`SF Tennis docs returned ${res.status}`);
+        if (!res.ok) throw new Error(`Court Finder docs returned ${res.status}`);
         return res.text();
       },
     },
@@ -399,9 +402,9 @@ export function WebMcpBridge() {
 
     if (typeof modelContext.provideContext === "function") {
       const context = {
-        name: "SF Tennis",
+        name: "Court Finder",
         description:
-          "Live public tennis and pickleball availability with API docs.",
+          "Berlin tennis and padel booking links and live California tennis and pickleball availability.",
         tools,
       };
       const registration = modelContext.provideContext(context);
