@@ -11,15 +11,17 @@ interface CourtPinProps {
 }
 
 const STATUS_STYLES = {
+  checking: { bg: "bg-slate-600", border: "border-white", icon: "…", label: "Checking availability" },
+  unknown: { bg: "bg-slate-600", border: "border-white", icon: "?", label: "Check times on rec.us" },
   available: {
-    bg: "bg-green-500",
-    border: "border-green-700",
+    bg: "bg-emerald-700",
+    border: "border-white",
     icon: "✓",
     label: "Available today",
   },
   later: {
-    bg: "bg-yellow-500",
-    border: "border-yellow-700",
+    bg: "bg-amber-600",
+    border: "border-white",
     icon: "●",
     label: "Available later this week",
   },
@@ -30,8 +32,8 @@ const STATUS_STYLES = {
     label: "Check times at venue",
   },
   full: {
-    bg: "bg-red-500",
-    border: "border-red-700",
+    bg: "bg-rose-600",
+    border: "border-white",
     icon: "✕",
     label: "Fully booked",
   },
@@ -51,7 +53,7 @@ function CourtPinInner({
       aria-label={`${location.name}: ${count ? `${count} court${count === 1 ? "" : "s"} · ` : ""}${style.label}`}
       className={`
         flex items-center justify-center
-        ${location.booking ? "size-8" : "w-11 h-11"} rounded-full
+        size-8 rounded-full
         border-2 ${style.border} ${style.bg}
         text-white font-bold text-sm
         shadow-lg cursor-pointer

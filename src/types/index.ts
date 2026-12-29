@@ -54,7 +54,8 @@ export interface CourtLocation {
   imageUrl: string | null;
   courts: Court[];
   // Computed
-  availabilityStatus: "available" | "later" | "full" | "external";
+  availabilityStatus: "available" | "later" | "full" | "external" | "checking" | "unknown";
+  incomplete?: boolean; // At least one live calendar could not be checked.
   booking?: {
     url: string;
     provider: string;

@@ -83,7 +83,18 @@ describe("fetchCourtsAvailability", () => {
     expect(result.get("c2")).toEqual([]);
   });
 
-  it("treats failed courts as empty instead of throwing", async () => {
+  it("stops scheduling batches when switching cities", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn(async () => {
+      controller.abort();
+      return { ok: false };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchCourtsAvailability(Array.from({ length: 60 }, (_, i) => String(i)), "2026-09-22", "2026-09-29", controller.signal);
+    expect(fetchMock).toHaveBeenCalledTimes(15);
+  });
+
+  it("distinguishes failed checks from a successful empty calendar", async () => {
     const fetchMock = vi
       .fn()
       .mockImplementationOnce(async () => {
@@ -94,7 +105,7 @@ describe("fetchCourtsAvailability", () => {
 
     const result = await fetchCourtsAvailability(["bad", "forbidden"], "2026-09-22", "2026-09-29");
 
-    expect(result.get("bad")).toEqual([]);
-    expect(result.get("forbidden")).toEqual([]);
+    expect(result.has("bad")).toBe(false);
+    expect(result.has("forbidden")).toBe(false);
   });
 });

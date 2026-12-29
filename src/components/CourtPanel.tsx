@@ -23,7 +23,8 @@ export function CourtPanel({
   originLng,
 }: CourtPanelProps) {
   const titleId = useId();
-  const { booking } = location;
+  const { booking, availabilityStatus } = location;
+  const pending = availabilityStatus === "checking" || availabilityStatus === "unknown";
 
   return (
     <div
@@ -56,6 +57,10 @@ export function CourtPanel({
           <p className="text-sm mb-2">
             <strong>{booking.courtCount} courts · {booking.indoorCount ? `${booking.indoorCount} indoor, ${booking.courtCount - booking.indoorCount} outdoor` : booking.setting}</strong>
             <br />Check times and prices on {booking.provider}.
+          </p>
+        ) : pending ? (
+          <p role="status" className="mb-2 text-sm text-slate-600">
+            {availabilityStatus === "checking" ? "Checking live times…" : "Couldn’t load all times. Check the calendar on rec.us."}
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-2 text-center text-sm mb-3">
@@ -104,8 +109,9 @@ export function CourtPanel({
         )}
       </div>
 
-      {!booking && (
+      {!booking && !pending && (
         <div className="px-4 py-3 border-b">
+          {location.incomplete && <p className="text-sm text-slate-600">Some courts didn’t load. Check rec.us for all times.</p>}
           <h3 className="font-semibold mb-2">Available Slots</h3>
           <SlotGrid courts={location.courts} />
         </div>

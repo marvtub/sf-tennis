@@ -11,7 +11,9 @@ export function applyFilter(
   const hasFilter = filter.date || filter.weekendOnly || filter.timeFrom || filter.timeTo;
   if (!hasFilter) return courts;
 
+  const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
   return courts.map((loc) => {
+    if (loc.availabilityStatus === "checking" || loc.availabilityStatus === "external") return loc;
     const filteredCourts = loc.courts.map((court) => {
       const filteredSlots = court.availableSlots.filter((slot) => {
         if (filter.date && slot.date !== filter.date) return false;
@@ -24,10 +26,6 @@ export function applyFilter(
       return { ...court, availableSlots: filteredSlots };
     });
 
-    const todayStr = new Date().toLocaleDateString("en-CA", {
-      timeZone: "America/Los_Angeles",
-    });
-
     const totalSlotsToday = filteredCourts.reduce(
       (sum, c) =>
         sum + c.availableSlots.filter((s) => s.date === todayStr).length,
@@ -38,10 +36,10 @@ export function applyFilter(
       0
     );
 
-    let availabilityStatus: "available" | "later" | "full";
+    let availabilityStatus: CourtLocation["availabilityStatus"];
     if (totalSlotsToday > 0) availabilityStatus = "available";
     else if (totalSlotsWeek > 0) availabilityStatus = "later";
-    else availabilityStatus = "full";
+    else availabilityStatus = loc.incomplete ? "unknown" : "full";
 
     return {
       ...loc,

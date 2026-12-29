@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, type ReactNode } from "react";
+import { act, useCallback, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,25 +13,47 @@ import { MapView } from "./MapView";
   .IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("react-map-gl/mapbox", () => ({
-  default: ({
-    children,
-    latitude,
-    longitude,
-    onMove,
-  }: {
-    onMove: (event: { viewState: { latitude: number; longitude: number; zoom: number } }) => void;
+  default: ({ children, ref, onMove }: {
     children: ReactNode;
-    latitude: number;
-    longitude: number;
-  }) => (
-    <div data-testid="map" data-latitude={latitude} data-longitude={longitude}>
-      <button data-testid="pan" onClick={() => onMove({ viewState: { latitude: 38, longitude: -122, zoom: 13 } })} />
+    ref: (value: MockCamera | null) => void;
+    onMove?: unknown;
+  }) => {
+    expect(onMove).toBeUndefined(); // No React state update per pan frame.
+    return <div data-testid="map" ref={useMockCamera(ref)}>
+      <button data-testid="pan" onClick={(event) => {
+        const map = event.currentTarget.parentElement!;
+        map.dataset.latitude = "38";
+        map.dataset.longitude = "-122";
+      }} />
       {children}
-    </div>
-  ),
+    </div>;
+  },
   Marker: ({ children }: { children: ReactNode }) => children,
   NavigationControl: () => null,
 }));
+
+interface MockCamera {
+  jumpTo: (args: { center: number[] }) => void;
+  fitBounds: (bounds: number[]) => void;
+  getContainer: () => HTMLDivElement;
+}
+
+function useMockCamera(ref: (value: MockCamera | null) => void) {
+  return useCallback((map: HTMLDivElement | null) => {
+    ref(map && {
+      getContainer: () => map,
+      fitBounds(bounds) {
+        map.dataset.bounds = bounds.join(",");
+        delete map.dataset.latitude;
+      },
+      jumpTo({ center }) {
+        delete map.dataset.bounds;
+        map.dataset.longitude = String(center[0]);
+        map.dataset.latitude = String(center[1]);
+      },
+    });
+  }, [ref]);
+}
 
 describe("MapView location behavior", () => {
   let container: HTMLDivElement;
@@ -85,12 +107,12 @@ describe("MapView location behavior", () => {
   it("separates a distant device from the selected city until Locate is pressed", async () => {
     const fix = { lat: 52.52, lng: 13.41, isDefault: false };
     await renderWithLocation(fix, 0, false);
-    expectMapCenteredAt(CITIES.sf.lat, CITIES.sf.lng);
+    expect(container.querySelector('[data-testid="map"]')?.getAttribute("data-bounds")).toBe(CITIES.sf.bounds.join(","));
     expect(container.querySelector('[aria-label="Your location"]')).not.toBeNull();
     await renderWithLocation(fix, 1);
     expectMapCenteredAt(fix.lat, fix.lng);
     await renderWithLocation(fix, 0, false);
-    expectMapCenteredAt(CITIES.sf.lat, CITIES.sf.lng);
+    expect(container.querySelector('[data-testid="map"]')?.getAttribute("data-bounds")).toBe(CITIES.sf.bounds.join(","));
   });
 
   it("recenters after each newly resolved location", async () => {

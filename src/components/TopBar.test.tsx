@@ -17,7 +17,6 @@ const defaultProps = {
   city: "sf" as const,
   onCityChange: () => {},
   onSportChange: () => {},
-  courtCount: 1,
   userLocationStatus: "idle" as const,
   onRefresh: () => {},
   onRequestLocation: () => {},

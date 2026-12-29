@@ -1,5 +1,5 @@
 import { RECUS_API_BASE } from "./constants";
-import type { TimeSlot } from "@/types";
+import type { CourtLocation, TimeSlot } from "@/types";
 
 /**
  * Browser-side rec.us availability fetching.
@@ -22,38 +22,57 @@ interface SiteAvailabilityPayload {
 export async function fetchCourtsAvailability(
   courtIds: string[],
   startDate: string,
-  endDate: string
+  endDate: string,
+  signal?: AbortSignal
 ): Promise<Map<string, TimeSlot[]>> {
   const byCourt = new Map<string, TimeSlot[]>();
 
   for (let i = 0; i < courtIds.length; i += BATCH_SIZE) {
+    if (signal?.aborted) break;
     const batch = courtIds.slice(i, i + BATCH_SIZE);
-    const results = await Promise.all(batch.map((courtId) => fetchCourtSlots(courtId, startDate, endDate)));
+    const results = await Promise.all(batch.map((courtId) => fetchCourtSlots(courtId, startDate, endDate, signal)));
     for (const { courtId, slots } of results) {
-      byCourt.set(courtId, slots);
+      // An absent entry is a failed check; an empty array is a successful check.
+      if (slots) byCourt.set(courtId, slots);
     }
   }
 
   return byCourt;
 }
 
+export function attachAvailability(
+  locations: CourtLocation[], slots: Map<string, TimeSlot[]>, today: string
+): CourtLocation[] {
+  return locations.map((loc) => {
+    const courts = loc.courts.map((court) => ({ ...court, availableSlots: slots.get(court.id) ?? [] }));
+    const incomplete = courts.some((court) => !slots.has(court.id));
+    const totalSlotsToday = courts.reduce((n, c) => n + c.availableSlots.filter((s) => s.date === today).length, 0);
+    const totalSlotsWeek = courts.reduce((n, c) => n + c.availableSlots.length, 0);
+    return {
+      ...loc, courts, totalSlotsToday, totalSlotsWeek, incomplete,
+      availabilityStatus: totalSlotsToday ? "available" : totalSlotsWeek ? "later" : incomplete ? "unknown" : "full",
+    };
+  });
+}
+
 async function fetchCourtSlots(
   courtId: string,
   startDate: string,
-  endDate: string
-): Promise<{ courtId: string; slots: TimeSlot[] }> {
+  endDate: string,
+  signal?: AbortSignal
+): Promise<{ courtId: string; slots?: TimeSlot[] }> {
   try {
     const url = `${RECUS_API_BASE}/v1/sites/${courtId}/availability?startDate=${startDate}&endDate=${endDate}`;
     const res = await fetch(url, {
       headers: { Accept: "application/json" },
       // A hung rec.us request must not hold back every other court.
-      signal: AbortSignal.timeout(10000),
+      signal: signal && AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
     });
-    if (!res.ok) return { courtId, slots: [] };
+    if (!res.ok) return { courtId };
     const data = (await res.json()) as SiteAvailabilityPayload;
-    return { courtId, slots: parseSiteSlots(data) };
+    return data.data ? { courtId, slots: parseSiteSlots(data) } : { courtId };
   } catch {
-    return { courtId, slots: [] };
+    return { courtId };
   }
 }
 

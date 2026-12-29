@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import {
   fetchCourtsAvailability,
   availabilityWindow,
-  toZoneDate,
+  attachAvailability,
 } from "@/lib/availability-client";
 import { applyFilter } from "@/lib/filter";
 import type {
@@ -229,30 +229,7 @@ async function executeFindSlots(input: Record<string, unknown>): Promise<string>
   const courtIds = meta.courts.flatMap((loc) => loc.courts.map((c) => c.id));
   const slotsByCourt = await fetchCourtsAvailability(courtIds, startDate, endDate);
 
-  const todayStr = toZoneDate(new Date());
-  const withSlots: CourtLocation[] = meta.courts.map((loc) => {
-    const courts = loc.courts.map((court) => ({
-      ...court,
-      availableSlots: slotsByCourt.get(court.id) ?? [],
-    }));
-    const totalSlotsToday = courts.reduce(
-      (sum, c) => sum + c.availableSlots.filter((s) => s.date === todayStr).length,
-      0,
-    );
-    const totalSlotsWeek = courts.reduce((sum, c) => sum + c.availableSlots.length, 0);
-    return {
-      ...loc,
-      courts,
-      totalSlotsToday,
-      totalSlotsWeek,
-      availabilityStatus:
-        totalSlotsToday > 0
-          ? ("available" as const)
-          : totalSlotsWeek > 0
-            ? ("later" as const)
-            : ("full" as const),
-    };
-  });
+  const withSlots = attachAvailability(meta.courts, slotsByCourt, startDate);
 
   const filtered = applyFilter(withSlots, filter);
   return JSON.stringify({ locations: filtered.map(trimLocation), fetchedAt: meta.fetchedAt });
