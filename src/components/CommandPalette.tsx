@@ -728,13 +728,7 @@ function MobileCourtRow({
       className="w-full text-left px-4 py-3.5 flex items-center gap-3 active:bg-gray-100 min-h-[60px]"
     >
       <span
-        className={`w-3 h-3 rounded-full flex-shrink-0 ${
-          court.booking ? "bg-indigo-600" : court.availabilityStatus === "available"
-            ? "bg-green-500"
-            : court.availabilityStatus === "later"
-            ? "bg-yellow-500"
-            : "bg-red-500"
-        }`}
+        className={`w-3 h-3 rounded-full flex-shrink-0 ${statusColor[court.availabilityStatus]}`}
       />
       <div className="flex-1 min-w-0">
         <div className="text-base font-medium truncate">{court.name}</div>
@@ -742,14 +736,22 @@ function MobileCourtRow({
       </div>
       <div className="flex flex-col items-end gap-0.5 flex-shrink-0 text-xs text-gray-500">
         {walkMin != null && <span>🚶 {walkMin}m</span>}
-        <span className="text-gray-400">
-          {court.booking ? court.booking.provider : court.totalSlotsToday > 0
-            ? `${court.totalSlotsToday} today`
-            : `${court.totalSlotsWeek} wk`}
-        </span>
+        <span className="text-gray-400">{courtSummary(court)}</span>
       </div>
     </button>
   );
+}
+
+const statusColor = {
+  checking: "bg-slate-400", unknown: "bg-slate-400", external: "bg-teal-900",
+  available: "bg-green-500", later: "bg-yellow-500", full: "bg-red-500",
+};
+
+function courtSummary(court: CourtLocation) {
+  if (court.booking) return court.booking.provider;
+  if (court.availabilityStatus === "checking") return "Checking…";
+  if (court.availabilityStatus === "unknown") return "Check rec.us";
+  return court.totalSlotsToday ? `${court.totalSlotsToday} today` : `${court.totalSlotsWeek} wk`;
 }
 
 function MobileOptionRow({
@@ -867,13 +869,7 @@ function DesktopCourtRow({
       }`}
     >
       <span
-        className={`w-2 h-2 rounded-full flex-shrink-0 ${
-          court.booking ? "bg-indigo-600" : court.availabilityStatus === "available"
-            ? "bg-green-500"
-            : court.availabilityStatus === "later"
-            ? "bg-yellow-500"
-            : "bg-red-500"
-        }`}
+        className={`w-2 h-2 rounded-full flex-shrink-0 ${statusColor[court.availabilityStatus]}`}
       />
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium truncate">{court.name}</div>
@@ -881,11 +877,7 @@ function DesktopCourtRow({
       </div>
       <div className="flex items-center gap-2 flex-shrink-0 text-xs text-gray-400">
         {walkMin != null && <span>🚶 {walkMin}m</span>}
-        <span>
-          {court.booking ? court.booking.provider : court.totalSlotsToday > 0
-            ? `${court.totalSlotsToday} today`
-            : `${court.totalSlotsWeek} wk`}
-        </span>
+        <span>{courtSummary(court)}</span>
       </div>
     </button>
   );

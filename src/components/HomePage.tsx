@@ -8,19 +8,12 @@ import { useTravelTimes } from "@/hooks/useTravelTimes";
 import { useUserLocation } from "@/hooks/useUserLocation";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TopBar } from "@/components/TopBar";
-import { LoadingSkeleton } from "@/components/LoadingSkeleton";
+import { CityCard, LoadingSkeleton } from "@/components/LoadingSkeleton";
+import { MapView } from "@/components/MapView";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { WebMcpBridge } from "@/components/WebMcpBridge";
 import { applyFilter, getAvailableDates } from "@/lib/filter";
 
-const MapView = dynamic(() => import("@/components/MapView").then((m) => m.MapView), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-full w-full items-center justify-center bg-gray-100 text-sm text-gray-500">
-      Loading map...
-    </div>
-  ),
-});
 const LocationList = dynamic(
   () => import("@/components/LocationList").then((m) => m.LocationList),
   { ssr: false }
@@ -55,7 +48,8 @@ export default function HomePage() {
       setLocateId(0);
       setIndoorOnly(false);
       setFilter({ date: null, timeFrom: null, timeTo: null });
-      setViewMode(CITIES[nextCity].externalBooking ? "list" : "map");
+      setViewMode("map");
+      setDetailZoom(false);
     }
   }
   const handleCityChange = (c: CityId) => changeSelection(c, sport);
@@ -72,7 +66,6 @@ export default function HomePage() {
   });
   const away = !position.isDefault && nearby !== city;
   const origin = away ? { lat: config.lat, lng: config.lng, isDefault: true } : position;
-  const travelTimes = useTravelTimes(rawCourts, origin, loadId);
   const [locateId, setLocateId] = useState(0);
   const [indoorOnly, setIndoorOnly] = useState(false);
   function locate() {
@@ -91,7 +84,7 @@ export default function HomePage() {
     timeFrom: null,
     timeTo: null,
   });
-  const [viewMode, setViewMode] = useState<"map" | "list">(config.externalBooking ? "list" : "map");
+  const [viewMode, setViewMode] = useState<"map" | "list">("map");
   const [showSearch, setShowSearch] = useState(false);
 
   // ⌘K / Ctrl+K shortcut
@@ -119,6 +112,11 @@ export default function HomePage() {
     [rawCourts, filter, config, indoorOnly]
   );
   const selectedCourt = courts.find((c) => c.id === selectedId) ?? null;
+  // Route only where times are visible. A city overview needs no directions.
+  const [detailZoom, setDetailZoom] = useState(false);
+  const needAllTimes = viewMode === "list" || showSearch || (!config.externalBooking && detailZoom);
+  const destinations = needAllTimes ? rawCourts : selectedCourt ? [selectedCourt] : [];
+  const travelTimes = useTravelTimes(destinations, origin, loadId);
 
   if (!mapboxToken) {
     return (
@@ -141,7 +139,6 @@ export default function HomePage() {
         viewMode={viewMode}
         sport={sport}
         city={city}
-        courtCount={courts.length}
         onCityChange={handleCityChange}
         onSportChange={handleSportChange}
         userLocationStatus={position.status}
@@ -168,14 +165,10 @@ export default function HomePage() {
         </div>
       )}
       <div className="relative min-h-0 flex-1 bg-slate-50">
-        {loading && rawCourts.length === 0 && !config.externalBooking && <LoadingSkeleton />}
         {error && <ErrorBanner message={error} onRetry={refresh} />}
-        {config.externalBooking && viewMode === "map" && (
-          <label className="absolute left-3 top-3 z-10 flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-xs font-medium text-teal-950 shadow-md">
-            <input type="checkbox" className="size-4 accent-teal-900" checked={indoorOnly} onChange={(e) => setIndoorOnly(e.target.checked)} />
-            Indoor only
-            <span className="border-l border-slate-200 pl-2 text-slate-600">Pins show court counts</span>
-          </label>
+        {viewMode === "map" && !error && (
+          <CityCard city={city} sport={sport} courts={courts} loading={loading}
+            indoorOnly={indoorOnly} onIndoorChange={setIndoorOnly} />
         )}
         <ErrorBoundary>
           {viewMode === "map" ? (
@@ -185,6 +178,7 @@ export default function HomePage() {
               onSelectCourt={setSelectedId}
               travelTimes={travelTimes}
               mapboxToken={mapboxToken}
+              onDetailZoom={setDetailZoom}
               userLocation={position}
               focusUser={!away || locateId > 0}
               locateId={locateId}
@@ -192,9 +186,7 @@ export default function HomePage() {
               city={city}
             />
           ) : loading && rawCourts.length === 0 ? (
-            <p role="status" className="p-6 text-center text-sm text-gray-500">
-              Loading venues…
-            </p>
+            <LoadingSkeleton />
           ) : (
             <LocationList
               key={`${city}-${sport}`}

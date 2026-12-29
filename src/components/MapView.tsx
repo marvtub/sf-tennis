@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useCallback, memo } from "react";
-import Map, { Marker, NavigationControl } from "react-map-gl/mapbox";
+import Map, { Marker, NavigationControl, type MapRef } from "react-map-gl/mapbox";
+import { LoadingSkeleton } from "./LoadingSkeleton";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { CourtLocation, TravelTime } from "@/types";
 import type { UserLocation } from "@/hooks/useUserLocation";
@@ -16,6 +17,7 @@ interface MapViewProps {
   onSelectCourt: (id: string | null) => void;
   travelTimes: Map<string, TravelTime>;
   mapboxToken: string;
+  onDetailZoom?: (nearby: boolean) => void;
   userLocation: UserLocation;
   focusUser?: boolean;
   locateId?: number;
@@ -29,6 +31,7 @@ export function MapView({
   onSelectCourt,
   travelTimes,
   mapboxToken,
+  onDetailZoom,
   userLocation,
   focusUser = true,
   locateId = 0,
@@ -38,60 +41,70 @@ export function MapView({
   const cityConfig = CITIES[city] ?? CITIES[DEFAULT_CITY];
   const showUser = focusUser && !userLocation.isDefault;
   const center = showUser ? userLocation : cityConfig;
-  // Panning is local to this target. Each Locate tap resets it, even if the
-  // browser supplies exactly the same coordinates as the previous fix.
-  const target = `${city}:${center.lat}:${center.lng}:${locateId}`;
-  const [pan, setPan] = useState<{ target: string; view: { latitude: number; longitude: number; zoom: number } }>();
-  if (pan && pan.target !== target) setPan(undefined);
-  const viewState = pan?.target === target ? pan.view : {
-    latitude: center.lat,
-    longitude: center.lng,
-    zoom: showUser && locateId ? Math.max(cityConfig.zoom, 12) : cityConfig.zoom,
-  };
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const zoom = showUser && locateId ? Math.max(cityConfig.zoom, 12) : cityConfig.zoom;
+  const { lat, lng } = center;
+  // Mapbox owns the camera during gestures. Only an explicit change of target
+  // reattaches this ref, including a Locate tap at unchanged coordinates.
+  const focusMap = useCallback((map: MapRef | null) => {
+    if (!map) return;
+    if (!showUser) {
+      // Keep venues clear of the city card and map controls, even in landscape.
+      const height = map.getContainer().clientHeight;
+      map.fitBounds(cityConfig.bounds, {
+        padding: { left: 32, right: 32, top: Math.min(164, height * 0.3), bottom: Math.min(48, height * 0.1) },
+        maxZoom: cityConfig.zoom + 1, duration: 0, retainPadding: false,
+      });
+    } else {
+      map.jumpTo({ center: [lng, lat], zoom, bearing: 0, pitch: 0 });
+    }
+    onDetailZoom?.(!cityConfig.externalBooking && map.getZoom() >= cityConfig.zoom);
+    setReady(true);
+  }, [cityConfig, lat, lng, zoom, showUser, locateId, onDetailZoom]);
 
   const handleMapClick = useCallback(() => {
     onSelectCourt(null);
   }, [onSelectCourt]);
 
-  // Single stable selection handler — memoized by id
-  const handleCourtSelect = useCallback(
-    (id: string) => {
-      onSelectCourt(id);
-    },
-    [onSelectCourt]
-  );
+  if (failed) return <p role="alert" className="grid h-full place-items-center px-6 text-center text-sm text-teal-950">Map unavailable. Switch to List to browse venues.</p>;
 
   return (
-    <Map
-      {...viewState}
-      onMove={({ viewState }) => setPan({ view: viewState, target })}
-      onClick={handleMapClick}
-      mapboxAccessToken={mapboxToken}
-      mapStyle="mapbox://styles/mapbox/light-v11"
-      style={{ width: "100%", height: "100%" }}
-      reuseMaps
-    >
-      <NavigationControl position="top-right" />
-
-      {/* User location marker */}
-      {!userLocation.isDefault && (
-        <Marker latitude={userLocation.lat} longitude={userLocation.lng} anchor="center" style={{ zIndex: 2, pointerEvents: "none" }}>
-          <HomePin />
-        </Marker>
-      )}
-
-      {/* Court markers — each memoized, only re-render on its own prop changes */}
-      {courts.map((loc) => (
-        <CourtMarker
-          key={loc.id}
-          location={loc}
-          count={(indoorOnly ? loc.booking?.indoorCount : undefined) ?? loc.booking?.courtCount}
-          isSelected={selectedId === loc.id}
-          travelTime={travelTimes.get(loc.id)}
-          onSelect={handleCourtSelect}
-        />
-      ))}
-    </Map>
+    <div className="relative h-full overflow-hidden">
+      {!ready && <LoadingSkeleton />}
+      {ready && <span key={city} aria-hidden="true" className="city-pulse" />}
+      <Map
+        ref={focusMap}
+        initialViewState={{ latitude: lat, longitude: lng, zoom }}
+        onError={(event) => { if (!event.target) setFailed(true); }}
+        onClick={handleMapClick}
+        onZoomEnd={({ viewState }) => onDetailZoom?.(!cityConfig.externalBooking && viewState.zoom >= cityConfig.zoom)}
+        mapboxAccessToken={mapboxToken}
+        mapStyle="mapbox://styles/mapbox/streets-v12"
+        fadeDuration={100}
+        dragRotate={false}
+        pitchWithRotate={false}
+        reuseMaps
+      >
+        <NavigationControl position="top-right" showCompass={false} />
+        {!userLocation.isDefault && (
+          <Marker latitude={userLocation.lat} longitude={userLocation.lng} anchor="center" style={{ zIndex: 2, pointerEvents: "none" }}>
+            <HomePin />
+          </Marker>
+        )}
+        {courts.map((loc, index) => (
+          <CourtMarker
+            key={loc.id}
+            location={loc}
+            count={(indoorOnly ? loc.booking?.indoorCount : undefined) ?? loc.booking?.courtCount}
+            isSelected={selectedId === loc.id}
+            travelTime={travelTimes.get(loc.id)}
+            order={index}
+            onSelect={onSelectCourt}
+          />
+        ))}
+      </Map>
+    </div>
   );
 }
 
@@ -99,18 +112,20 @@ export function MapView({
 interface CourtMarkerProps {
   location: CourtLocation;
   count?: number;
+  order: number;
   isSelected: boolean;
   travelTime: TravelTime | undefined;
   onSelect: (id: string) => void;
 }
 
 const CourtMarker = memo(
-    function CourtMarker({
-      location,
-      count,
-      isSelected,
-      travelTime,
-      onSelect,
+  function CourtMarker({
+    location,
+    count,
+    order,
+    isSelected,
+    travelTime,
+    onSelect,
   }: CourtMarkerProps) {
     const handleClick = useCallback(() => {
       onSelect(location.id);
@@ -131,7 +146,7 @@ const CourtMarker = memo(
         anchor="center"
         onClick={handleMarkerClick}
       >
-        <div className="relative">
+        <div className="court-arrival relative" style={{ animationDelay: `${(order % 9) * 14}ms` }}>
           <CourtPin
             location={location}
             count={count}
@@ -149,6 +164,7 @@ const CourtMarker = memo(
       prev.location.name === next.location.name &&
       prev.location.availabilityStatus === next.location.availabilityStatus &&
       prev.count === next.count &&
+      prev.order === next.order &&
       prev.location.lat === next.location.lat &&
       prev.location.lng === next.location.lng &&
       prev.isSelected === next.isSelected &&

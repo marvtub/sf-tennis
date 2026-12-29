@@ -8,6 +8,8 @@ export interface CityConfig {
   lat: number;
   lng: number;
   zoom: number;
+  /** Overview across sports, independent of filters. [west, south, east, north] */
+  bounds: [number, number, number, number];
   sports: Sport[];
   externalBooking?: boolean;
   /**
@@ -27,6 +29,7 @@ export const CITIES: Record<string, CityConfig> = {
     lat: 37.7749,
     lng: -122.4194,
     zoom: 12.5,
+    bounds: [-122.491, 37.714, -122.397, 37.803],
     sports: ["tennis", "pickleball"],
     locationIds: [
       "81cd2b08-8ea6-40ee-8c89-aeba92506576", // Alice Marble
@@ -67,6 +70,7 @@ export const CITIES: Record<string, CityConfig> = {
     lat: 37.3861,
     lng: -122.0839,
     zoom: 13.5,
+    bounds: [-122.098, 37.367, -122.061, 37.404],
     sports: ["tennis", "pickleball"],
     locationIds: [
       "748f4e0b-dda6-4c67-9e4f-776cb298fdfb", // Cooper Park
@@ -83,6 +87,7 @@ export const CITIES: Record<string, CityConfig> = {
     lat: 52.526,
     lng: 13.368,
     zoom: 9.1,
+    bounds: [13.16, 52.41, 13.58, 52.65],
     sports: ["tennis", "padel"],
     externalBooking: true,
     locationIds: [],

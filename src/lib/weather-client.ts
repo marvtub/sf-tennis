@@ -1,4 +1,5 @@
 import type { CourtLocation, SlotWeather } from "@/types";
+import { addCalendarDays } from "./availability-client";
 
 // Browser-side weather enrichment. Mirrors the parsing in
 // `@/lib/weather.ts` (server-side, no longer used by /api/courts since live
@@ -21,16 +22,18 @@ interface OpenMeteoResponse {
 
 /** Attach hourly forecast weather to every slot; never throws. */
 export async function enrichCourtsWithWeatherClient(
-  locations: CourtLocation[]
+  locations: CourtLocation[],
+  signal?: AbortSignal
 ): Promise<CourtLocation[]> {
   const weatherByLocation = new Map<string, Map<string, SlotWeather>>();
 
   for (let i = 0; i < locations.length; i += WEATHER_BATCH_SIZE) {
-    const batch = locations.slice(i, i + WEATHER_BATCH_SIZE);
+    if (signal?.aborted) return locations;
+    const batch = locations.slice(i, i + WEATHER_BATCH_SIZE).filter((loc) => loc.totalSlotsWeek > 0);
     const results = await Promise.all(
       batch.map(async (location) => ({
         locationId: location.id,
-        weather: await fetchLocationWeather(location.lat, location.lng),
+        weather: await fetchLocationWeather(location.lat, location.lng, signal),
       }))
     );
     for (const result of results) {
@@ -38,6 +41,7 @@ export async function enrichCourtsWithWeatherClient(
     }
   }
 
+  if (signal?.aborted) return locations;
   return locations.map((location) => {
     const weather = weatherByLocation.get(location.id) ?? new Map<string, SlotWeather>();
     return {
@@ -53,7 +57,7 @@ export async function enrichCourtsWithWeatherClient(
   });
 }
 
-async function fetchLocationWeather(lat: number, lng: number): Promise<Map<string, SlotWeather>> {
+async function fetchLocationWeather(lat: number, lng: number, signal?: AbortSignal): Promise<Map<string, SlotWeather>> {
   try {
     const url = new URL(OPEN_METEO_BASE);
     url.searchParams.set("latitude", String(lat));
@@ -62,7 +66,8 @@ async function fetchLocationWeather(lat: number, lng: number): Promise<Map<strin
     url.searchParams.set("forecast_days", "7");
     url.searchParams.set("timezone", "America/Los_Angeles");
 
-    const res = await fetch(url.toString(), { signal: AbortSignal.timeout(WEATHER_TIMEOUT_MS) });
+    const timeout = AbortSignal.timeout(WEATHER_TIMEOUT_MS);
+    const res = await fetch(url.toString(), { signal: signal && AbortSignal.any ? AbortSignal.any([signal, timeout]) : timeout });
     if (!res.ok) return new Map();
 
     const data = (await res.json()) as OpenMeteoResponse;
@@ -89,12 +94,9 @@ function normalizeSlotKey(date: string, time: string): string {
   const minute = Number.parseInt(minuteRaw, 10);
   const roundedHour = minute >= 30 ? hour + 1 : hour;
 
-  const normalizedDate = new Date(`${date}T12:00:00-07:00`);
-  if (roundedHour >= 24) {
-    normalizedDate.setDate(normalizedDate.getDate() + 1);
-  }
-
-  const nextDate = normalizedDate.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  // Both APIs already use Pacific calendar dates. Avoid constructing a locale
+  // formatter for every slot; only a late-night round-up changes the day.
+  const nextDate = roundedHour >= 24 ? addCalendarDays(date, 1) : date;
   const nextHour = roundedHour % 24;
   return `${nextDate} ${String(nextHour).padStart(2, "0")}:00`;
 }

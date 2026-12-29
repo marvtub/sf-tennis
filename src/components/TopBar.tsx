@@ -13,7 +13,6 @@ interface TopBarProps {
   viewMode: "map" | "list";
   sport: Sport;
   city: CityId;
-  courtCount: number;
   onCityChange: (city: CityId) => void;
   onSportChange: (sport: Sport) => void;
   userLocationStatus: UserLocationStatus;
@@ -30,7 +29,6 @@ export function TopBar({
   viewMode,
   sport,
   city,
-  courtCount,
   onCityChange,
   onSportChange,
   userLocationStatus,
@@ -89,7 +87,6 @@ export function TopBar({
           </svg>
           Court Finder
         </h1>
-        {viewMode === "map" && <span className="mr-2 hidden text-xs text-slate-600 xl:inline">{courtCount} venue{courtCount !== 1 && "s"}</span>}
         <button onClick={onShowSearch} aria-label="Search courts" className="inline-flex h-10 items-center justify-center gap-3 rounded-xl px-2.5 text-sm text-slate-600 hover:bg-slate-100 lg:mr-3 lg:border lg:border-slate-200">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
           <span className="hidden lg:inline">Search</span><kbd className="hidden text-xs lg:inline">⌘K</kbd>

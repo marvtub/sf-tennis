@@ -6,6 +6,8 @@ import type { CourtLocation, TravelTime } from "@/types";
 type SortMode = "distance" | "name";
 
 const AVAILABILITY_LABELS: Record<CourtLocation["availabilityStatus"], string> = {
+  checking: "Checking live times…",
+  unknown: "Check times on rec.us",
   available: "Available today",
   later: "Available later this week",
   full: "No availability this week",
@@ -156,7 +158,7 @@ export function LocationList({
                               ? "bg-green-500"
                               : court.availabilityStatus === "later"
                                 ? "bg-yellow-500"
-                                : "bg-red-500"
+                                : court.availabilityStatus === "full" ? "bg-red-500" : "bg-slate-400"
                         }`}
                       >
                         <span className="sr-only">
@@ -178,6 +180,8 @@ export function LocationList({
                             <span className="font-medium text-teal-800">
                               {courtCount(court)} court{courtCount(court) !== 1 && "s"} · {indoorOnly ? "Indoor" : court.booking.setting}
                             </span>
+                          ) : court.availabilityStatus === "checking" || court.availabilityStatus === "unknown" ? (
+                            <span>{AVAILABILITY_LABELS[court.availabilityStatus]}</span>
                           ) : (
                             <>
                               <span
