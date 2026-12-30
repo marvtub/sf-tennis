@@ -240,7 +240,7 @@ const venues = {
 };
 
 export function berlinVenues(sport: Sport): CourtLocation[] {
-  if (sport === "pickleball") return [];
+  if (sport !== "tennis" && sport !== "padel") return [];
   return venues[sport].map((venue) => ({
     ...venue,
     id: `berlin-${venue.id}`,

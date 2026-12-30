@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { GITHUB_URL, SITE_URL } from "@/lib/agent-readiness";
 import "./globals.css";
 
-const title = "Court Finder | Tennis, Padel & Pickleball";
-const description = "Book tennis and padel courts in Berlin, Germany. Find live tennis and pickleball times in San Francisco and Mountain View.";
+const title = "Court Finder | Tennis, Padel, Ping Pong & Pickleball";
+const description = "Find ping pong tables and book tennis and padel courts in Berlin, Germany. Find live tennis and pickleball times in San Francisco and Mountain View.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -16,6 +16,8 @@ export const metadata: Metadata = {
     "court availability",
     "Berlin padel courts",
     "Berlin tennis courts",
+    "Berlin ping pong tables",
+    "Tischtennisplatten Berlin",
   ],
   authors: [{ name: "Marvin Aziz", url: "https://marvinaziz.de" }],
   creator: "Marvin Aziz",
