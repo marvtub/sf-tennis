@@ -100,6 +100,8 @@ function transformLocation(raw: RecUsLocationDetailResponse): CourtLocation {
     accessInfo: loc.accessInfo ?? "",
     gettingThereInfo: loc.gettingThereInfo ?? "",
     imageUrl: loc.images?.detail?.url ?? loc.images?.thumbnail?.url ?? null,
+    galleryUrls: [loc.images?.smallGallery1, loc.images?.smallGallery2, loc.images?.smallGallery3]
+      .flatMap((image) => image?.url ? [image.url] : []),
     courts,
     // Recomputed client-side once live slots arrive.
     availabilityStatus: "full",

@@ -21,6 +21,9 @@ export interface RecUsLocationDetail {
   images?: {
     detail?: { url?: string };
     thumbnail?: { url?: string };
+    smallGallery1?: { url?: string };
+    smallGallery2?: { url?: string };
+    smallGallery3?: { url?: string };
   };
   courts?: RecUsDetailCourt[];
 }
@@ -52,6 +55,7 @@ export interface CourtLocation {
   accessInfo: string;
   gettingThereInfo: string;
   imageUrl: string | null;
+  galleryUrls?: string[];
   courts: Court[];
   // Computed
   availabilityStatus: "available" | "later" | "full" | "external" | "checking" | "unknown";

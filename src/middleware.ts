@@ -37,7 +37,8 @@ export const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.mapbox.com https://*.tiles.mapbox.com",
+  // Only the two booking providers’ public venue image hosts.
+  "img-src 'self' data: blob: https://*.mapbox.com https://*.tiles.mapbox.com https://prod-rec-tech-img-bucket-8656aa2.s3.us-west-1.amazonaws.com https://cdn.playtomic.io/tenants/",
   "font-src 'self' data:",
   "worker-src 'self' blob:",
   "connect-src 'self' https://api.mapbox.com https://events.mapbox.com https://*.tiles.mapbox.com https://api.rec.us https://api.open-meteo.com",

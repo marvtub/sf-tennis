@@ -35,23 +35,23 @@ describe("TravelBadge", () => {
     expect(markup).toContain(`href="${route}transit"`);
     expect(markup.match(/target="_blank"/g)).toHaveLength(3);
     expect(markup.match(/rel="noopener noreferrer"/g)).toHaveLength(3);
-    expect(markup).toContain("🚶 12 min →");
-    expect(markup).toContain("🚗 7 min →");
-    expect(markup).toContain("🚌 Transit →");
+    expect(markup).toContain("Walk directions, 12 min");
+    expect(markup).toContain("Drive directions, 7 min");
+    expect(markup).toContain("Transit directions");
   });
 
-  it("hides unavailable walking and driving choices but keeps transit", () => {
+  it("keeps directions usable without inventing missing estimates", () => {
     const markup = renderBadge({
       ...travelTime,
       walking: null,
       driving: null,
     });
 
-    expect(markup).not.toContain("travelmode=walking");
-    expect(markup).not.toContain("travelmode=driving");
+    expect(markup).toContain("travelmode=walking");
+    expect(markup).toContain("travelmode=driving");
     expect(markup).toContain("travelmode=transit");
-    expect(markup.match(/target="_blank"/g)).toHaveLength(1);
-    expect(markup.match(/rel="noopener noreferrer"/g)).toHaveLength(1);
+    expect(markup).not.toMatch(/\d+ min/);
+    expect(markup.match(/rel="noopener noreferrer"/g)).toHaveLength(3);
   });
 });
 

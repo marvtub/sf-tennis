@@ -2,9 +2,10 @@
 
 import { memo } from "react";
 import type { TravelTime } from "@/types";
+import { VenueIcon } from "./VenueIcon";
 
 interface TravelBadgeProps {
-  travelTime: TravelTime;
+  travelTime: TravelTime | null;
   destLat: number;
   destLng: number;
   originLat: number;
@@ -23,35 +24,19 @@ function gmapsUrl(
 
 export function TravelBadge({ travelTime, destLat, destLng, originLat, originLng }: TravelBadgeProps) {
   return (
-    <div className="flex items-center gap-2 text-sm flex-wrap">
-      {travelTime.walking && (
-        <a
-          href={gmapsUrl(originLat, originLng, destLat, destLng, "walking")}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 transition-colors"
-        >
-          🚶 {travelTime.walking.durationMinutes} min →
-        </a>
-      )}
-      {travelTime.driving && (
-        <a
-          href={gmapsUrl(originLat, originLng, destLat, destLng, "driving")}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 px-2 py-1 bg-purple-50 text-purple-700 rounded-md hover:bg-purple-100 transition-colors"
-        >
-          🚗 {travelTime.driving.durationMinutes} min →
-        </a>
-      )}
-      <a
-        href={gmapsUrl(originLat, originLng, destLat, destLng, "transit")}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-1 px-2 py-1 bg-orange-50 text-orange-700 rounded-md hover:bg-orange-100 transition-colors"
-      >
-        🚌 Transit →
-      </a>
+    <div className="grid grid-cols-3 gap-2 text-[13px] font-semibold">
+      {(["walking", "driving", "transit"] as const).map((mode) => {
+        const minutes = mode === "transit" ? undefined : travelTime?.[mode]?.durationMinutes;
+        const label = { walking: "Walk", driving: "Drive", transit: "Transit" }[mode];
+        return (
+          <a key={mode} href={gmapsUrl(originLat, originLng, destLat, destLng, mode)}
+            target="_blank" rel="noopener noreferrer"
+            aria-label={`${label} directions${minutes == null ? "" : `, ${minutes} min`}`}
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#dfe8e4] text-[#125248] transition-colors hover:bg-teal-50">
+            <VenueIcon name={mode} />{minutes == null ? label : `${minutes} min`}
+          </a>
+        );
+      })}
     </div>
   );
 }

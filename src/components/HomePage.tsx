@@ -87,9 +87,11 @@ export default function HomePage() {
   const [viewMode, setViewMode] = useState<"map" | "list">("map");
   const [showSearch, setShowSearch] = useState(false);
 
-  // ⌘K / Ctrl+K shortcut
+  // Keep native photo and rate dialogs in charge of their own shortcuts.
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (e.key === "Escape" && !showSearch) setSelectedId(null);
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         if (e.repeat) return;
@@ -98,7 +100,7 @@ export default function HomePage() {
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, []);
+  }, [showSearch]);
 
   // Derived data
   const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
@@ -201,19 +203,19 @@ export default function HomePage() {
             />
           )}
         </ErrorBoundary>
+        {selectedCourt && (
+          <CourtPanel
+            key={selectedCourt.id}
+            location={selectedCourt}
+            sport={sport}
+            travelTime={travelTimes.get(selectedCourt.id) ?? null}
+            onClose={() => setSelectedId(null)}
+            fromCityCenter={origin.isDefault}
+            originLat={origin.lat}
+            originLng={origin.lng}
+          />
+        )}
       </div>
-
-      {/* Court detail panel */}
-      {selectedCourt && (
-        <CourtPanel
-          location={selectedCourt}
-          travelTime={travelTimes.get(selectedCourt.id) ?? null}
-          onClose={() => setSelectedId(null)}
-          fromCityCenter={origin.isDefault}
-          originLat={origin.lat}
-          originLng={origin.lng}
-        />
-      )}
 
       {/* ⌘K Command Palette */}
       {showSearch && (
