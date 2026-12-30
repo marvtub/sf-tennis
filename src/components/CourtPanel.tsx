@@ -7,6 +7,7 @@ import { SlotGrid } from "./SlotGrid";
 import { TravelBadge } from "./TravelBadge";
 import { VenueCover } from "./VenueCover";
 import { VenueIcon } from "./VenueIcon";
+import { ClassicDetails } from "./ClassicDetails";
 
 interface CourtPanelProps {
   location: CourtLocation;
@@ -107,6 +108,7 @@ export function CourtPanel({ location, sport = "tennis", travelTime, onClose, fr
             <p className="mt-2 flex items-center gap-1.5 text-[13px] text-[#5e706c]"><VenueIcon name="pin" size={15} />{location.address}</p>
             <CourtSummary location={location} />
           </div>
+          {booking && <ClassicDetails id={location.id} />}
           {booking ? <VenueFacts location={location} winter={winter} /> : (
             (location.hoursOfOperation || location.accessInfo || location.gettingThereInfo) && (
               <details className="border-t border-[#e4e9e6]">

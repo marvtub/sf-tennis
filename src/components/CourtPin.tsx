@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { classicCourt } from "@/lib/usc";
 import type { CourtLocation } from "@/types";
 
 interface CourtPinProps {
@@ -46,15 +47,18 @@ function CourtPinInner({
   onClick,
 }: CourtPinProps) {
   const style = STATUS_STYLES[location.availabilityStatus];
+  const offer = classicCourt(location.id);
+  const label = offer ? `USC Classic · ${offer.benefit} · ${offer.visits} visits/month` : style.label;
 
   return (
     <button
       onClick={onClick}
-      aria-label={`${location.name}: ${count ? `${count} court${count === 1 ? "" : "s"} · ` : ""}${style.label}`}
+      title={`${location.name} · ${label}`}
+      aria-label={`${location.name}: ${count ? `${count} court${count === 1 ? "" : "s"} · ` : ""}${label}`}
       className={`
         flex items-center justify-center
         size-8 rounded-full
-        border-2 ${style.border} ${style.bg}
+        border-2 ${style.border} ${offer ? "bg-blue-800" : style.bg}
         text-white font-bold text-sm
         shadow-lg cursor-pointer
         transition-transform duration-150

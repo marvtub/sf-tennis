@@ -16,6 +16,8 @@ Choose a city and sport to see venues on a map or in a list. Share the URL to op
 
 Berlin venues are maintained in `src/lib/berlin.ts`. Their `availabilityStatus` is `external`, `slotsPending` is false and `booking.url` links to the provider. Empty court arrays and zero totals are not availability data.
 
+Berlin’s [USC Classic filter](https://tennis.marvinaziz.de/?city=berlin&sport=padel&usc=classic) shows court offers, not classes or personal check-in balances. The map and list share `src/lib/usc.ts`. Verify each address, sport and Classic activity against [USC tennis](https://urbansportsclub.com/en/sports/tennis/berlin) and [USC padel](https://urbansportsclub.com/en/sports/padel/berlin), then check the club’s rates and claim rules. Keep future wallet credit separate from bank refunds and amounts due now. Unverified venues stay outside the filter.
+
 - Shows live tennis and pickleball slots for San Francisco and Mountain View.
 - Fetches per-court rec.us availability in the browser instead of relying on stale bulk slots (rec.us blocks server runtimes; `/api/courts` returns metadata with `slotsPending: true`).
 - Adds walking and driving estimates through a server-side Mapbox proxy.
