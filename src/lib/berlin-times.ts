@@ -24,7 +24,6 @@ export function calendarLink(booking: NonNullable<CourtLocation["booking"]>, day
 }
 
 export const tableCalendar = "https://sportcenterwittenau.buchungscloud.de/Platzbuchung/Info-12-tischtennis";
-export type LiveTimes = { checkedAt: number; starts: string[] };
 
 // Full-court guest prices in euros, not slots or personal membership discounts.
 // Time bands use Berlin wall time. Do not extrapolate across seasons or split

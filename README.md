@@ -28,7 +28,7 @@ Berlin’s [USC Classic filter](https://tennis.marvinaziz.de/?city=berlin&sport=
 
 [Find a time](https://tennis.marvinaziz.de/?city=berlin&sport=padel&times=1) compares the lowest published indoor guest price for a full hour at or after the selected Berlin time. Split the court two or four ways. The budget is strictly below the selected limit, before add-ons and without applying any USC benefit. `src/lib/berlin-times.ts` cites the 11 rate schedules reviewed for winter 2026/27. Unverified hours, holidays and expired prices are not budget matches. Playtomic and supported eBuSy links preselect the day. Padelmia opens an external search around the requested time, without other filters.
 
-Only Sportcenter Wittenau has an in-app calendar check: `GET /api/berlin-times?sport=tennis` (60 minutes) or `sport=ping-pong` (paid indoor tables, 45 minutes). Read only today's public guest page. `checkedAt` is Unix milliseconds and `starts` are future Berlin times. Discard after two minutes or at Berlin midnight. A 502 means the day, sport or schedule could not be verified. No auto-booking or citywide availability feed.
+Berlin availability stays on provider calendars. Sportcenter Wittenau rejects Worker requests. Link directly to its tennis and [paid indoor table tennis](https://tennis.marvinaziz.de/?city=berlin&sport=ping-pong&times=1) calendars. The latter uses 45-minute sessions and has no bearing on occupancy at outdoor pins.
 
 ## Berlin ping pong
 

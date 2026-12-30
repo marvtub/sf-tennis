@@ -130,7 +130,6 @@ const endpointGroups = [
     endpoints: [
       ["GET", "/api/courts?sport=tennis&city=sf", "Court metadata by sport and city."],
       ["GET", "/api/courts?sport=padel&city=berlin", "Berlin booking links. Use sport=tennis for tennis."],
-      ["GET", "/api/berlin-times?sport=tennis", "Today at Sportcenter Wittenau only. Use sport=ping-pong for paid indoor tables. Times are local to Berlin."],
       ["GET", "/api/health", "Simple service health check."],
     ],
   },
@@ -172,7 +171,7 @@ export default function DocsPage() {
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
               In Berlin, use Find a time to compare tennis and padel guest prices per player.
-              Check openings with the venue. Only Sportcenter Wittenau shows same-day indoor tennis and paid table times here.
+              Check openings on the venue’s calendar. For ping pong, select Times for paid indoor tables at Sportcenter Wittenau.
               The ping pong map hides known restricted sites, including school grounds. Public only also hides spots with unknown access.
               Site photos and aerial views don’t guarantee condition or entry.
               In San Francisco and Mountain View,
