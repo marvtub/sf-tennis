@@ -27,13 +27,15 @@ const skylines: Record<string, string> = {
   "mountain-view": "M0 62l32-32 19 18 28-29 20 20 10-9 31 31M0 69q68-40 140-3M18 45l13-5 10 5 2-4m21-6 12-4 9 5 6-5M98 63V44m-8 16 8-16 8 16zm17 3 8-17 8 17zm8 0v5M6 72h134",
 };
 
-export function CityCard({ city, sport, courts, loading, indoorOnly, onIndoorChange }: {
+export function CityCard({ city, sport, courts, loading, indoorOnly, onIndoorChange, uscOnly, onUscChange }: {
   city: CityId;
   sport: Sport;
   courts: CourtLocation[];
   loading: boolean;
   indoorOnly: boolean;
   onIndoorChange: (value: boolean) => void;
+  uscOnly: boolean;
+  onUscChange: (value: boolean) => void;
 }) {
   const config = CITIES[city];
   const total = courts.reduce((sum, { booking, courts }) => sum + (booking
@@ -56,11 +58,17 @@ export function CityCard({ city, sport, courts, loading, indoorOnly, onIndoorCha
         <p role="status" className="mt-2 w-fit rounded-full bg-white px-3 py-2 text-xs font-medium text-teal-950 shadow-md">Checking live times…</p>
       )}
       {config.externalBooking && (
-        <label className="pointer-events-auto mt-2 inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-semibold text-teal-950 shadow-md">
-          <input type="checkbox" className="size-4 accent-teal-900" checked={indoorOnly} onChange={(e) => onIndoorChange(e.target.checked)} />
-          Indoor only
-          <span className="border-l border-slate-200 pl-2 font-normal text-slate-600">Courts per pin</span>
-        </label>
+        <div className="pointer-events-auto mt-2 flex w-fit items-center divide-x divide-slate-200 rounded-full bg-white text-xs font-semibold shadow-md">
+          <label className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-teal-950">
+            <input type="checkbox" className="size-4 accent-teal-900" checked={indoorOnly} onChange={(e) => onIndoorChange(e.target.checked)} />
+            Indoor only
+          </label>
+          <label title="Show confirmed Urban Sports Club Classic court offers" className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-blue-800">
+            <input type="checkbox" className="size-4 accent-blue-800" checked={uscOnly} onChange={(e) => onUscChange(e.target.checked)} />
+            USC Classic
+            <span aria-hidden="true" className="size-2 rounded-full bg-blue-800" />
+          </label>
+        </div>
       )}
     </div>
   );

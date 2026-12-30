@@ -13,6 +13,7 @@ import { MapView } from "@/components/MapView";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { WebMcpBridge } from "@/components/WebMcpBridge";
 import { applyFilter, getAvailableDates } from "@/lib/filter";
+import { classicCourt } from "@/lib/usc";
 
 const LocationList = dynamic(
   () => import("@/components/LocationList").then((m) => m.LocationList),
@@ -35,9 +36,21 @@ export default function HomePage() {
   const config = CITIES[city];
   const sport = config.sports.find((s) => s === params.get("sport")) ?? "tennis";
 
+  // Next updates search params asynchronously; apply the checkbox immediately.
+  const [uscOnly, setUscOnly] = useState(city === "berlin" && params.get("usc") === "classic");
+  function changeClassic(checked: boolean) {
+    setUscOnly(checked);
+    const url = new URL(window.location.href);
+    if (checked) url.searchParams.set("usc", "classic");
+    else url.searchParams.delete("usc");
+    window.history.replaceState(null, "", url);
+    setSelectedId(null);
+  }
+
   function changeSelection(nextCity: CityId, nextSport: Sport) {
     const url = new URL(window.location.href);
     url.searchParams.set("city", nextCity);
+    if (nextCity !== "berlin") url.searchParams.delete("usc");
     url.searchParams.set(
       "sport",
       CITIES[nextCity].sports.includes(nextSport) ? nextSport : "tennis"
@@ -47,6 +60,7 @@ export default function HomePage() {
     if (city !== nextCity) {
       setLocateId(0);
       setIndoorOnly(false);
+      setUscOnly(false);
       setFilter({ date: null, timeFrom: null, timeTo: null });
       setViewMode("map");
       setDetailZoom(false);
@@ -108,10 +122,11 @@ export default function HomePage() {
   const courts = useMemo(
     () => {
       if (!config.externalBooking) return applyFilter(rawCourts, filter);
-      if (!indoorOnly) return rawCourts;
-      return rawCourts.filter((court) => court.booking?.setting !== "Outdoor");
+      return rawCourts.filter((court) =>
+        (!indoorOnly || court.booking?.setting !== "Outdoor") && (!uscOnly || classicCourt(court.id))
+      );
     },
-    [rawCourts, filter, config, indoorOnly]
+    [rawCourts, filter, config, indoorOnly, uscOnly]
   );
   const selectedCourt = courts.find((c) => c.id === selectedId) ?? null;
   // Route only where times are visible. A city overview needs no directions.
@@ -170,7 +185,8 @@ export default function HomePage() {
         {error && <ErrorBanner message={error} onRetry={refresh} />}
         {viewMode === "map" && !error && (
           <CityCard city={city} sport={sport} courts={courts} loading={loading}
-            indoorOnly={indoorOnly} onIndoorChange={setIndoorOnly} />
+            indoorOnly={indoorOnly} onIndoorChange={setIndoorOnly}
+            uscOnly={uscOnly} onUscChange={changeClassic} />
         )}
         <ErrorBoundary>
           {viewMode === "map" ? (
@@ -199,6 +215,7 @@ export default function HomePage() {
               fromCityCenter={origin.isDefault}
               indoorOnly={indoorOnly}
               onIndoorChange={config.externalBooking ? setIndoorOnly : undefined}
+              uscOnly={uscOnly} onUscChange={config.externalBooking ? changeClassic : undefined}
               loading={!config.externalBooking && travelTimes.size === 0 && rawCourts.length > 0}
             />
           )}

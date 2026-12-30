@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import type { CourtLocation, TravelTime } from "@/types";
+import { classicCourt } from "@/lib/usc";
 
 type SortMode = "distance" | "name";
 
@@ -23,6 +24,8 @@ interface LocationListProps {
   fromCityCenter?: boolean;
   indoorOnly?: boolean;
   onIndoorChange?: (checked: boolean) => void;
+  uscOnly?: boolean;
+  onUscChange?: (checked: boolean) => void;
 }
 
 export function LocationList({
@@ -34,6 +37,8 @@ export function LocationList({
   fromCityCenter,
   indoorOnly = false,
   onIndoorChange,
+  uscOnly = false,
+  onUscChange,
 }: LocationListProps) {
   const [sort, setSort] = useState<SortMode>("distance");
   const [search, setSearch] = useState("");
@@ -106,10 +111,18 @@ export function LocationList({
             A–Z Name
           </SortButton>
           {external && (
-            <label className="ml-auto flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer">
-              <input type="checkbox" className="size-4 accent-teal-900" checked={indoorOnly} onChange={(e) => onIndoorChange?.(e.target.checked)} />
-              Indoor only
-            </label>
+            <div className="flex items-center gap-4 text-xs font-semibold sm:ml-auto">
+              <label className="flex cursor-pointer items-center gap-1.5 py-2 text-teal-950">
+                <input type="checkbox" className="size-4 accent-teal-900" checked={indoorOnly} onChange={(e) => onIndoorChange?.(e.target.checked)} />
+                Indoor only
+              </label>
+              {onUscChange && (
+                <label className="flex cursor-pointer items-center gap-1.5 py-2 text-blue-800">
+                  <input type="checkbox" className="size-4 accent-blue-800" checked={uscOnly} onChange={(e) => onUscChange(e.target.checked)} />
+                  USC Classic
+                </label>
+              )}
+            </div>
           )}
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-1 text-xs text-gray-500">
@@ -119,7 +132,9 @@ export function LocationList({
           </strong>
           <span>{fromCityCenter ? "From city center" : "From your location"}</span>
         </div>
-        {external && <p className="text-xs text-slate-600">Seasonal courts. Check times and prices with each venue.</p>}
+        {external && <p className="text-xs text-slate-600">{uscOnly
+          ? "Urban Sports Club Classic · 1 check-in/day. Tap a venue for costs and check-in steps."
+          : "Seasonal courts. Check times and prices with each venue."}</p>}
       </div>
 
       {/* Court list */}
@@ -131,6 +146,7 @@ export function LocationList({
         ) : (
           <div className="divide-y divide-slate-100">
             {filteredAndSorted.map((court) => {
+              const offer = classicCourt(court.id);
               const travel = travelTimes.get(court.id);
               const walkMin = travel?.walking?.durationMinutes;
               const driveMin = travel?.driving?.durationMinutes;
@@ -201,6 +217,9 @@ export function LocationList({
                             </>
                           )}
                         </div>
+                        {offer && <div className="mt-2 text-xs font-semibold text-blue-800">
+                          USC Classic · {offer.benefit} · {offer.visits}/month
+                        </div>}
                       </div>
                     </div>
                   </button>

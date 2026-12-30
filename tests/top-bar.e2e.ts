@@ -57,6 +57,46 @@ test("Berlin links to real calendars without reporting empty live slots", async 
   await expect(page.getByText("18 venues · 80 courts")).toBeVisible();
 });
 
+test("USC Classic separates court benefits from classes, wallet credit and bank refunds", async ({ page }) => {
+  await page.route("**/api/directions?**", (route) => route.fulfill({ json: { travelTimes: [] } }));
+  await page.route("https://cdn.playtomic.io/**", (route) => route.abort());
+  await page.goto("/?city=berlin&sport=tennis");
+  const classic = page.getByRole("checkbox", { name: "USC Classic" });
+  await classic.check();
+  await expect(page.getByText("1 venue · 2 courts")).toBeVisible();
+  await expect(page).toHaveURL(/usc=classic/);
+  await page.getByRole("button", { name: "Switch to list view" }).click();
+  await expect(page.getByRole("button", { name: /Sportcenter Wittenau/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /TCW Sports|Tennisfreunde/ })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Sport" }).selectOption("padel");
+  await expect(page.getByText("9 venues · 61 courts")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Indoor only" }).check();
+  await expect(page.getByText("7 venues · 42 indoor courts")).toBeVisible();
+  await page.getByRole("button", { name: /PDLX Berlin/ }).click();
+  const offer = page.getByRole("region", { name: "Urban Sports Club Classic" });
+  await expect(offer).toContainText("€9 wallet credit");
+  await offer.getByText("Calculate my share").click();
+  await offer.getByRole("button", { name: /Weekdays after 16/ }).click();
+  await expect(offer).toContainText("Effective cost: €2.00");
+  await expect(offer).toContainText("You still pay €11.00 now");
+  await offer.getByLabel("You pay now (€)").fill("6,00");
+  await expect(offer).toContainText("below the listed benefit");
+  await offer.getByText("How to claim it").click();
+  await expect(offer.getByRole("link", { name: /USC listing/ })).toHaveAttribute("href", "https://urbansportsclub.com/en/venues/pdlx-padelsports");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: /4PADEL Berlin/ }).click();
+  await expect(offer).toContainText("8 visits/month");
+  await offer.getByText("Calculate my share").click();
+  await offer.getByLabel("You pay now (€)").fill("13,87");
+  await expect(offer).toContainText("After the €8.50 bank refund: €5.37");
+  await page.reload();
+  await expect(classic).toBeChecked();
+  await expect(page.getByText("9 venues · 61 courts")).toBeVisible();
+  await classic.uncheck();
+  await expect(page.getByText("20 venues · 119 courts")).toBeVisible();
+  await expect(page).not.toHaveURL(/usc=/);
+});
+
 test("Clubhouse keeps booking visible, with seasonal rates separate from availability", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-30T12:00:00Z"));
   await page.route("**/api/directions?**", (route) => route.fulfill({ json: { travelTimes: [] } }));
@@ -65,6 +105,7 @@ test("Clubhouse keeps booking visible, with seasonal rates separate from availab
   await page.getByRole("button", { name: /Tennisfreunde Berlin-Mitte/ }).click();
   const panel = page.getByRole("region", { name: "Tennisfreunde Berlin-Mitte" });
   await expect(panel.getByText("3 indoor courts")).toBeVisible();
+  await expect(panel.getByText("USC · Premium or Max only")).toBeVisible();
   await expect(panel.getByText("Entry code by email")).toBeVisible();
   await expect(panel.getByRole("link", { name: /Club photos/ })).toHaveAttribute("href", "https://tennisfreunde.berlin/#h-galerie");
   const book = panel.getByRole("link", { name: /Book on eBuSy/ });
