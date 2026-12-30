@@ -8,6 +8,9 @@ repository.
 Court Finder lists Berlin tennis and padel venues with external booking links
 in `src/lib/berlin.ts`. Never treat external calendars as live or fully booked.
 California tennis and pickleball use rec.us, weather and travel context.
+Berlin ping pong uses `public/berlin-tables.json`, a separate ODbL database.
+Keep attribution and access uncertainty visible. Never route the entire snapshot,
+use check dates as condition reports, or imply table reservations or occupancy.
 
 Do not reintroduce login, friends, favourites, private match history, D1
 persistence, OAuth metadata, bearer-token APIs, or protected user data unless

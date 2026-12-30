@@ -88,7 +88,7 @@ export const CITIES: Record<string, CityConfig> = {
     lng: 13.368,
     zoom: 9.1,
     bounds: [13.16, 52.41, 13.58, 52.65],
-    sports: ["tennis", "padel"],
+    sports: ["tennis", "padel", "ping-pong"],
     externalBooking: true,
     locationIds: [],
   },
@@ -116,6 +116,7 @@ export const SPORTS = {
   tennis: { label: "Tennis", icon: "🎾" },
   pickleball: { label: "Pickleball", icon: "🏓" },
   padel: { label: "Padel", icon: "🎾" },
+  "ping-pong": { label: "Ping pong", icon: "🏓" },
 };
 export type Sport = keyof typeof SPORTS;
 

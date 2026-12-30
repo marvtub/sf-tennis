@@ -10,6 +10,8 @@ import type { CityId } from "@/lib/constants";
 import { CITIES, DEFAULT_CITY } from "@/lib/constants";
 import { CourtPin, HomePin } from "./CourtPin";
 import { TravelBadgeMini } from "./TravelBadge";
+import { TableLayer, pickTable, tableLayers } from "./TableLayer";
+import type { Table } from "@/lib/tables";
 
 interface MapViewProps {
   courts: CourtLocation[];
@@ -23,6 +25,8 @@ interface MapViewProps {
   locateId?: number;
   indoorOnly?: boolean;
   city: CityId;
+  tables?: Table[];
+  tableSearch?: string;
 }
 
 export function MapView({
@@ -37,13 +41,16 @@ export function MapView({
   locateId = 0,
   indoorOnly = false,
   city,
+  tables,
+  tableSearch = "",
 }: MapViewProps) {
   const cityConfig = CITIES[city] ?? CITIES[DEFAULT_CITY];
   const showUser = focusUser && !userLocation.isDefault;
   const center = showUser ? userLocation : cityConfig;
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const zoom = showUser && locateId ? Math.max(cityConfig.zoom, 12) : cityConfig.zoom;
+  const ping = Boolean(tables);
+  const zoom = ping && showUser ? 14 : showUser && locateId ? Math.max(cityConfig.zoom, 12) : cityConfig.zoom;
   const { lat, lng } = center;
   // Mapbox owns the camera during gestures. Only an explicit change of target
   // reattaches this ref, including a Locate tap at unchanged coordinates.
@@ -52,7 +59,7 @@ export function MapView({
     if (!showUser) {
       // Keep venues clear of the city card and map controls, even in landscape.
       const height = map.getContainer().clientHeight;
-      map.fitBounds(cityConfig.bounds, {
+      map.fitBounds(ping ? [13.10, 52.38, 13.75, 52.66] : cityConfig.bounds, {
         padding: { left: 32, right: 32, top: Math.min(164, height * 0.3), bottom: Math.min(48, height * 0.1) },
         maxZoom: cityConfig.zoom + 1, duration: 0, retainPadding: false,
       });
@@ -61,11 +68,7 @@ export function MapView({
     }
     onDetailZoom?.(!cityConfig.externalBooking && map.getZoom() >= cityConfig.zoom);
     setReady(true);
-  }, [cityConfig, lat, lng, zoom, showUser, locateId, onDetailZoom]);
-
-  const handleMapClick = useCallback(() => {
-    onSelectCourt(null);
-  }, [onSelectCourt]);
+  }, [cityConfig, lat, lng, zoom, showUser, locateId, onDetailZoom, ping]);
 
   if (failed) return <p role="alert" className="grid h-full place-items-center px-6 text-center text-sm text-teal-950">Map unavailable. Switch to List to browse venues.</p>;
 
@@ -77,7 +80,8 @@ export function MapView({
         ref={focusMap}
         initialViewState={{ latitude: lat, longitude: lng, zoom }}
         onError={(event) => { if (!event.target) setFailed(true); }}
-        onClick={handleMapClick}
+        interactiveLayerIds={ping ? tableLayers : undefined}
+        onClick={event => ping ? pickTable(event, onSelectCourt) : onSelectCourt(null)}
         onZoomEnd={({ viewState }) => onDetailZoom?.(!cityConfig.externalBooking && viewState.zoom >= cityConfig.zoom)}
         mapboxAccessToken={mapboxToken}
         mapStyle="mapbox://styles/mapbox/streets-v12"
@@ -92,6 +96,7 @@ export function MapView({
             <HomePin />
           </Marker>
         )}
+        {tables && <TableLayer tables={tables} selectedId={selectedId} search={tableSearch} />}
         {courts.map((loc, index) => (
           <CourtMarker
             key={loc.id}

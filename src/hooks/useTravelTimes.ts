@@ -33,7 +33,7 @@ function cacheKey(origin: UserLocation, courtIds: string): string {
 }
 
 export function useTravelTimes(
-  courts: CourtLocation[],
+  courts: Pick<CourtLocation, "id" | "lat" | "lng">[],
   origin: UserLocation,
   // Changes once per courts load, so Refresh retries failed directions.
   loadId = 0

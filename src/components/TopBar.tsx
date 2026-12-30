@@ -87,7 +87,7 @@ export function TopBar({
           </svg>
           Court Finder
         </h1>
-        <button onClick={onShowSearch} aria-label="Search courts" className="inline-flex h-10 items-center justify-center gap-3 rounded-xl px-2.5 text-sm text-slate-600 hover:bg-slate-100 lg:mr-3 lg:border lg:border-slate-200">
+        <button onClick={onShowSearch} aria-label={sport === "ping-pong" ? "Search tables" : "Search courts"} className="inline-flex h-10 items-center justify-center gap-3 rounded-xl px-2.5 text-sm text-slate-600 hover:bg-slate-100 lg:mr-3 lg:border lg:border-slate-200">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
           <span className="hidden lg:inline">Search</span><kbd className="hidden text-xs lg:inline">⌘K</kbd>
         </button>
@@ -107,7 +107,7 @@ export function TopBar({
           <select
             aria-label="Sport"
             value={sport}
-            className={selectorClass}
+            className={`${selectorClass} ${sport === "ping-pong" ? "min-w-[108px]" : ""}`}
             onChange={(e) => onSportChange(e.target.value as Sport)}
           >
             {cityConfig.sports.map((s) => (

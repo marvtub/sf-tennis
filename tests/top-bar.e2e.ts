@@ -92,6 +92,10 @@ test("USC Classic separates court benefits from classes, wallet credit and bank 
   await page.reload();
   await expect(classic).toBeChecked();
   await expect(page.getByText("9 venues · 61 courts")).toBeVisible();
+  await expect(page).toHaveURL(/spot=berlin-4padel/);
+  await expect(offer).toContainText("€8.50 bank refund");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page).not.toHaveURL(/spot=/);
   await classic.uncheck();
   await expect(page.getByText("20 venues · 119 courts")).toBeVisible();
   await expect(page).not.toHaveURL(/usc=/);

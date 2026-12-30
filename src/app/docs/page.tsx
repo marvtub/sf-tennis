@@ -171,7 +171,9 @@ export default function DocsPage() {
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
               Choose Berlin for tennis and padel. Tap Book to see times and prices
-              on the venue’s calendar. In San Francisco and Mountain View,
+              on the venue’s calendar. For ping pong, search Berlin by park, street or neighborhood.
+              Public only hides spots where access is restricted or unknown. Map checks are not condition reports.
+              In San Francisco and Mountain View,
               check live tennis and pickleball openings directly on the map.
             </p>
 
@@ -186,6 +188,7 @@ export default function DocsPage() {
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm font-medium">
               <TextLink href="/">Open app</TextLink>
               <TextLink href="/?city=berlin&sport=padel">Berlin padel</TextLink>
+              <TextLink href="/?city=berlin&sport=ping-pong">Berlin ping pong</TextLink>
               <TextLink href="/openapi.json">View OpenAPI</TextLink>
               <TextLink href={PROJECT_URL}>Project page</TextLink>
             </div>

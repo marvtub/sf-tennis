@@ -26,6 +26,9 @@ export async function GET(request: NextRequest) {
     }
     const city = CITIES[cityId];
     const supported = city.sports.find((s) => s === sport);
+    if (supported === "ping-pong") {
+      return NextResponse.json({ error: "For Berlin ping pong, use /berlin-tables.json. No bookings or live slots." }, { status: 400 });
+    }
     if (!supported) {
       return NextResponse.json({ error: "Invalid 'sport' parameter" }, { status: 400 });
     }

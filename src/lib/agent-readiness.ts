@@ -5,7 +5,7 @@ export const PROJECT_URL = "https://marvinaziz.de/projects#sf-tennis-court-finde
 export const GITHUB_PROFILE_URL = "https://github.com/marvtub";
 export const X_URL = "https://x.com/marvinaziz";
 export const LINKEDIN_URL = "https://linkedin.com/in/marvin-aziz";
-export const LAST_UPDATED = "2026-12-27";
+export const LAST_UPDATED = "2026-12-30";
 
 /** Edge-friendly cache for static agent/crawler discovery documents. */
 export const DISCOVERY_CACHE_CONTROL =
@@ -20,7 +20,7 @@ export const DISCOVERY_LINK_HEADER = [
   '</.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json"',
 ].join(", ");
 
-const berlinGuide = "Berlin: use /api/courts?city=berlin&sport=padel or sport=tennis. Follow booking.url for prices and times. Status external and slotsPending:false mean live availability is unknown, not full. Do not use sf_tennis_find_slots for Berlin.";
+const berlinGuide = "Berlin: use /api/courts?city=berlin&sport=padel or sport=tennis. Follow booking.url for prices and times. Status external and slotsPending:false mean live availability is unknown, not full. Do not use sf_tennis_find_slots for Berlin. Ping pong is separate: /?city=berlin&sport=ping-pong or /berlin-tables.json (© OpenStreetMap contributors, ODbL). Each spot is one map feature, not a count of physical tables. Only access:public is marked public. Missing values are unknown. No reservations, condition guarantee or occupancy data.";
 
 export const HOME_MARKDOWN = `# Court Finder
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useCourts } from "@/hooks/useCourts";
@@ -14,6 +14,9 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { WebMcpBridge } from "@/components/WebMcpBridge";
 import { applyFilter, getAvailableDates } from "@/lib/filter";
 import { classicCourt } from "@/lib/usc";
+import { NearbyBooking } from "./NearbyBooking";
+
+const TableExplorer = dynamic(() => import("./TableExplorer").then(m => m.TableExplorer), { ssr: false, loading: LoadingSkeleton });
 
 const LocationList = dynamic(
   () => import("@/components/LocationList").then((m) => m.LocationList),
@@ -36,6 +39,19 @@ export default function HomePage() {
   const config = CITIES[city];
   const sport = config.sports.find((s) => s === params.get("sport")) ?? "tennis";
 
+  const ping = sport === "ping-pong";
+  const [selectedId, setSelection] = useState<string | null>(city === "berlin" ? params.get("spot") : null);
+  // Share the selected place, never a user's position or personal data.
+  const setSelectedId = useCallback((id: string | null) => {
+    setSelection(id);
+    if (city !== "berlin") return;
+    const url = new URL(window.location.href);
+    if (id === url.searchParams.get("spot")) return;
+    if (id) url.searchParams.set("spot", id);
+    else url.searchParams.delete("spot");
+    window.history.replaceState(null, "", url);
+  }, [city]);
+
   // Next updates search params asynchronously; apply the checkbox immediately.
   const [uscOnly, setUscOnly] = useState(city === "berlin" && params.get("usc") === "classic");
   function changeClassic(checked: boolean) {
@@ -50,13 +66,18 @@ export default function HomePage() {
   function changeSelection(nextCity: CityId, nextSport: Sport) {
     const url = new URL(window.location.href);
     url.searchParams.set("city", nextCity);
-    if (nextCity !== "berlin") url.searchParams.delete("usc");
+    url.searchParams.delete("spot");
+    url.searchParams.delete("feature");
+    url.searchParams.delete("public");
+    if (nextCity !== "berlin" || nextSport === "ping-pong") url.searchParams.delete("usc");
+    else if (uscOnly) url.searchParams.set("usc", "classic");
     url.searchParams.set(
       "sport",
       CITIES[nextCity].sports.includes(nextSport) ? nextSport : "tennis"
     );
     window.history.replaceState(null, "", url);
-    setSelectedId(null);
+    setSelection(null);
+    setShowSearch(false);
     if (city !== nextCity) {
       setLocateId(0);
       setIndoorOnly(false);
@@ -91,7 +112,6 @@ export default function HomePage() {
   }
 
   // UI state
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<AvailabilityFilter>({
     date: null,
     weekendOnly: false,
@@ -114,7 +134,7 @@ export default function HomePage() {
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [showSearch]);
+  }, [showSearch, setSelectedId]);
 
   // Derived data
   const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
@@ -183,13 +203,17 @@ export default function HomePage() {
       )}
       <div className="relative min-h-0 flex-1 bg-slate-50">
         {error && <ErrorBanner message={error} onRetry={refresh} />}
-        {viewMode === "map" && !error && (
+        {viewMode === "map" && !error && !ping && (
           <CityCard city={city} sport={sport} courts={courts} loading={loading}
-            indoorOnly={indoorOnly} onIndoorChange={setIndoorOnly}
+            indoorOnly={indoorOnly} onIndoorChange={checked => { setIndoorOnly(checked); setSelectedId(null); }}
             uscOnly={uscOnly} onUscChange={changeClassic} />
         )}
         <ErrorBoundary>
-          {viewMode === "map" ? (
+          {ping ? (
+            <TableExplorer userLocation={position} origin={origin} focusUser={!away || locateId > 0} locateId={locateId}
+              mapboxToken={mapboxToken} list={viewMode === "list"} selectedId={selectedId} select={setSelectedId}
+              searchRequested={showSearch} onSearchHandled={() => setShowSearch(false)} />
+          ) : viewMode === "map" ? (
             <MapView
               courts={courts}
               selectedId={selectedId}
@@ -214,7 +238,7 @@ export default function HomePage() {
               selectedId={selectedId}
               fromCityCenter={origin.isDefault}
               indoorOnly={indoorOnly}
-              onIndoorChange={config.externalBooking ? setIndoorOnly : undefined}
+              onIndoorChange={config.externalBooking ? checked => { setIndoorOnly(checked); setSelectedId(null); } : undefined}
               uscOnly={uscOnly} onUscChange={config.externalBooking ? changeClassic : undefined}
               loading={!config.externalBooking && travelTimes.size === 0 && rawCourts.length > 0}
             />
@@ -234,8 +258,11 @@ export default function HomePage() {
         )}
       </div>
 
+      {viewMode === "map" && config.externalBooking && !ping && !selectedCourt && (
+        <NearbyBooking key={`${sport}-${uscOnly}-${indoorOnly}-${locateId}-${origin.isDefault}`} courts={courts} origin={origin} select={setSelectedId} />
+      )}
       {/* ⌘K Command Palette */}
-      {showSearch && (
+      {showSearch && !ping && (
         <CommandPalette
           courts={courts}
           travelTimes={travelTimes}
