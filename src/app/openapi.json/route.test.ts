@@ -62,7 +62,6 @@ describe("GET /openapi.json", () => {
     expect(document.servers).toEqual([{ url: "https://tennis.marvinaziz.de" }]);
     expect(document.components.schemas).toEqual(expect.any(Object));
     expect(Object.keys(document.paths).sort()).toEqual([
-      "/api/berlin-times",
       "/api/courts",
       "/api/directions",
       "/api/health",
