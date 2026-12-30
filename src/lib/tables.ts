@@ -6,6 +6,7 @@ export type Table = {
   area: string;
   park?: string;
   access?: "public" | "restricted";
+  school?: boolean;
   fee?: "yes" | "no";
   lit?: "yes" | "no";
   covered?: "yes" | "no";
@@ -57,7 +58,24 @@ const observations: Record<string, string> = {
 };
 
 export function photoNote(t: Table) {
-  return observations[t.commons ?? t.panorama ?? ""];
+  const id = t.commons ?? t.panorama ?? "";
+  return Object.hasOwn(observations, id) ? observations[id] : undefined;
+}
+
+// Asset names are pinned to reviewed images; a newly mapped photo needs a
+// license and credit check before it can appear inside the app.
+export function tablePhoto(t: Table) {
+  if (!photoNote(t)) return;
+  if (t.commons) return {
+    src: `/tables/${t.commons.replaceAll(" ", "_").replace(/\.jpg$/, ".webp")}`,
+    author: t.commons.startsWith("Pitch_") ? "Shisma" : "SupapleX",
+    source: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(t.commons)}`,
+    cc0: t.commons.startsWith("Pitch_"),
+  };
+  if (t.panorama) return {
+    src: `/tables/${t.panorama}.webp`, author: "ofr1tz / MapComplete",
+    source: `https://api.panoramax.xyz/en/index#pic=${encodeURIComponent(t.panorama)}`, cc0: false,
+  };
 }
 
 export function tableName(t: Table) {
@@ -65,6 +83,7 @@ export function tableName(t: Table) {
 }
 
 export function accessLabel(t: Table) {
+  if (t.school) return "School or education grounds";
   return t.access === "public" ? "Public access" : t.access === "restricted" ? "Restricted area" : "Access unknown";
 }
 
@@ -72,7 +91,7 @@ export function tableFacts(t: Table) {
   return [accessLabel(t), t.fee === "yes" ? "Fee applies" : t.fee === "no" && "No fee listed",
     t.net === "no" ? "No net" : t.net === "yes" && "Net listed",
     t.lit === "yes" && "Lit", t.covered === "yes" && "Covered", t.indoor === "yes" && "Indoor",
-    t.round && "Round table", siteNote(t) && "Player note", (t.commons || t.panorama) && "Photo",
+    t.round && "Round table", siteNote(t) && "Player note", photoNote(t) && "Photo",
   ].filter(Boolean).join(" · ");
 }
 
@@ -94,10 +113,12 @@ function normalize(text: string) {
   return text.toLowerCase().replaceAll("ß", "ss").normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-export function filterTables(tables: Table[], query: string, feature: TableFilter, publicOnly: boolean) {
+export type TableAccess = "hide-restricted" | "public" | "all";
+export function filterTables(tables: Table[], query: string, feature: TableFilter, access: TableAccess) {
   const words = normalize(query).trim().split(/\s+/).filter(Boolean);
   return tables.filter(t => {
-    if (publicOnly && t.access !== "public") return false;
+    if (access !== "all" && (t.school || t.access === "restricted")) return false;
+    if (access === "public" && t.access !== "public") return false;
     if (words.length) {
       const address = normalize(`${t.park ?? ""} ${t.street} ${t.area} ${t.id}`);
       if (!words.every(word => address.includes(word))) return false;
@@ -108,7 +129,7 @@ export function filterTables(tables: Table[], query: string, feature: TableFilte
       case "free": return t.fee === "no";
       case "shelter": return t.covered === "yes" || t.indoor === "yes";
       case "notes": return Boolean(siteNote(t));
-      case "photos": return Boolean(t.commons || t.panorama);
+      case "photos": return Boolean(tablePhoto(t));
       case "missing": return t.net === "no";
       default: return t[feature] === "yes";
     }

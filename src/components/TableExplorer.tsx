@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTravelTimes } from "@/hooks/useTravelTimes";
 import type { UserLocation } from "@/hooks/useUserLocation";
 import { distanceLabel, metres } from "@/lib/nearby";
-import { accessLabel, filterTables, guide, photoNote, siteNote, tableFacts, tableFilters, tableName, type Table, type TableFilter } from "@/lib/tables";
+import { accessLabel, filterTables, guide, photoNote, siteNote, tableFacts, tableFilters, tableName, tablePhoto, type TableAccess, type Table, type TableFilter } from "@/lib/tables";
 import { MapView } from "./MapView";
 import { TravelBadge } from "./TravelBadge";
 import { VenueIcon } from "./VenueIcon";
@@ -43,7 +43,8 @@ export function TableExplorer({ mapboxToken, userLocation, origin, focusUser, lo
   const params = useSearchParams();
   const requested = params.get("feature") ?? "";
   const [feature, setFeature] = useState<TableFilter>(Object.hasOwn(tableFilters, requested) ? requested as TableFilter : "all");
-  const [publicOnly, setPublicOnly] = useState(params.get("public") === "1");
+  const [access, setAccess] = useState<TableAccess>(params.get("public") === "1" ? "public" : params.get("restricted") === "1" ? "all" : "hide-restricted");
+  const [aerial, setAerial] = useState(false);
   const [limit, setLimit] = useState(40);
   const input = useRef<HTMLInputElement>(null);
   const rows = useRef<HTMLDivElement>(null);
@@ -61,12 +62,14 @@ export function TableExplorer({ mapboxToken, userLocation, origin, focusUser, lo
     }
   }, [searchRequested, onSearchHandled, select, selectedId]);
   const tables = snapshot?.tables ?? empty;
-  const matches = useMemo(() => filterTables(tables, query, feature, publicOnly), [tables, query, feature, publicOnly]);
+  const matches = useMemo(() => filterTables(tables, query, feature, access), [tables, query, feature, access]);
   const ranked = useMemo(() => list ? matches.map(t => ({ t, m: metres(origin, t) })).sort((a, b) => a.m - b.m) : [], [list, matches, origin.lat, origin.lng]);
-  const selected = matches.find(t => t.id === selectedId);
-  const times = useTravelTimes(selected ? [selected] : [], origin);
+  // Old shared links can now point at a hidden school. Explain why, without routing there.
+  const selected = tables.find(t => t.id === selectedId);
+  const restricted = selected?.school || selected?.access === "restricted";
+  const times = useTravelTimes(selected && !restricted ? [selected] : [], origin);
   const publicCount = matches.filter(t => t.access === "public").length;
-  const backup = selected && matches.filter(t => t.id !== selected.id && t.access === "public" && t.net !== "no")
+  const backup = selected && (restricted ? tables : matches).filter(t => t.id !== selected.id && t.access === "public" && !t.school && t.net !== "no")
     .map(t => ({ t, m: metres(selected, t) })).filter(({ m }) => m <= 500).sort((a, b) => a.m - b.m)[0];
   const search = query.trim() || (feature !== "all" && origin.isDefault ? feature : "");
   function resetResults() {
@@ -74,14 +77,16 @@ export function TableExplorer({ mapboxToken, userLocation, origin, focusUser, lo
     setLimit(40);
     if (rows.current) rows.current.scrollTop = 0;
   }
-  function changeFilters(next: TableFilter, onlyPublic: boolean) {
+  function changeFilters(next: TableFilter, mode: TableAccess) {
     resetResults();
     setFeature(next);
-    setPublicOnly(onlyPublic);
+    setAccess(mode);
     const url = new URL(window.location.href);
     if (next === "all") url.searchParams.delete("feature");
     else url.searchParams.set("feature", next);
-    if (onlyPublic) url.searchParams.set("public", "1");
+    if (mode === "all") url.searchParams.set("restricted", "1");
+    else url.searchParams.delete("restricted");
+    if (mode === "public") url.searchParams.set("public", "1");
     else url.searchParams.delete("public");
     window.history.replaceState(null, "", url);
   }
@@ -94,34 +99,40 @@ export function TableExplorer({ mapboxToken, userLocation, origin, focusUser, lo
         <span className="text-xs text-teal-800">{publicCount} marked public</span>
       </div>
       <input ref={input} type="search" value={query} aria-label="Filter tables" placeholder="Park, street or neighborhood" onChange={e => { setQuery(e.target.value); resetResults(); }} className="my-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base focus:outline-teal-700 md:text-sm" />
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-teal-950">
-        <label className="flex items-center gap-1.5"><input type="checkbox" checked={publicOnly} onChange={e => changeFilters(feature, e.target.checked)} className="size-4 accent-teal-800" />Public only</label>
-        <select className="h-9 min-w-0 flex-1 rounded-xl bg-teal-50 px-2 sm:max-w-52" aria-label="Table features" value={feature} onChange={e => changeFilters(e.target.value as TableFilter, publicOnly)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-teal-950 max-[359px]:grid max-[359px]:grid-cols-1">
+        <select aria-label="Table access" value={access} onChange={e => changeFilters(feature, e.target.value as TableAccess)} className="h-9 min-w-0 flex-1 rounded-xl bg-teal-50 px-1">
+          <option value="hide-restricted">Hide restricted</option><option value="public">Public only</option><option value="all">Include restricted</option>
+        </select>
+        <select className="h-9 min-w-0 flex-1 rounded-xl bg-teal-50 px-2 sm:max-w-52" aria-label="Table features" value={feature} onChange={e => changeFilters(e.target.value as TableFilter, access)}>
           {Object.entries(tableFilters).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
         </select>
       </div>
       {list ? <p className="mt-2 text-xs text-slate-600">Straight-line distance from {origin.isDefault ? "Berlin center" : "your location"}. Check signs on site.</p>
-        : <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] font-medium"><span className="text-[#00745a]">● Public</span><span className="text-slate-600">● Unknown</span><span className="text-[#a84920]">● Restricted</span></div>}
+        : <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] font-medium"><span className="text-[#00745a]">● Public</span><span className="text-slate-600">● Unknown</span>{access === "all" && <span className="text-[#a84920]">● Restricted</span>}</div>}
       {snapshot && <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-600">
         <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
         <a className="underline" href="/berlin-tables.json" download>ODbL · {snapshot.asOf}</a>
       </div>}
-      {!matches.length && snapshot && <button className="mt-2 text-sm font-semibold text-teal-900 underline" onClick={() => { setQuery(""); changeFilters("all", false); }}>No matches. Clear filters</button>}
+      {!matches.length && snapshot && <button className="mt-2 text-sm font-semibold text-teal-900 underline" onClick={() => { setQuery(""); changeFilters("all", "hide-restricted"); }}>No matches. Clear filters</button>}
     </section>
     {list ? <div ref={rows} className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
       {ranked.slice(0, limit).map(({ t, m }) => <button key={t.id} onClick={() => select(t.id)} aria-pressed={selectedId === t.id} className="block w-full px-5 py-3 text-left hover:bg-teal-50 aria-pressed:bg-teal-50">
+        {tablePhoto(t) && <img loading="lazy" src={tablePhoto(t)?.src} alt="" className="float-left mr-3 size-16 rounded-xl object-cover" />}
         <div className="flex items-center justify-between gap-2 text-sm font-semibold text-teal-950"><span>{tableName(t)}</span><span className="shrink-0 text-xs tabular-nums">{distanceLabel(m)}</span></div>
         <div className="mt-1 text-xs text-slate-600">{t.park && `${t.street} · `}{t.area}</div>
         <div className={`mt-1 text-xs font-semibold ${t.access === "restricted" || t.net === "no" ? "text-orange-800" : t.access ? "text-teal-800" : "text-slate-600"}`}>{tableFacts(t)}</div>
       </button>)}
       {ranked.length > limit && <button className="w-full p-5 text-sm font-semibold text-teal-800" onClick={() => setLimit(n => n + 40)}>Show more spots</button>}
-    </div> : <MapView city="berlin" courts={[]} tables={matches} selectedId={selectedId} onSelectCourt={select} tableSearch={search}
-      travelTimes={times} mapboxToken={mapboxToken} userLocation={userLocation} focusUser={focusUser} locateId={locateId} />}
+    </div> : <>
+      <MapView city="berlin" courts={[]} tables={matches} selectedId={selectedId} onSelectCourt={select} tableSearch={search} aerial={aerial}
+        travelTimes={times} mapboxToken={mapboxToken} userLocation={userLocation} focusUser={focusUser} locateId={locateId} />
+      <button aria-pressed={aerial} aria-label="Aerial view" onClick={() => setAerial(!aerial)} className={`absolute z-[4] rounded-xl bg-white px-3 py-2.5 text-xs font-semibold text-teal-950 shadow-md ${selected ? "top-3 left-3 lg:top-60 lg:left-5" : "bottom-10 left-3 sm:left-5"}`}>{aerial ? "Street map" : "Aerial view"}</button>
+    </>}
     {selected && <TablePanel key={selected.id} t={selected} origin={origin} close={() => select(null)}
       backup={backup && <button className="mt-3 block w-full rounded-xl bg-teal-50 p-3 text-left text-xs font-semibold text-teal-900 hover:bg-teal-100" onClick={() => select(backup.t.id)}>
         Try another public spot · {distanceLabel(backup.m)} away ›
       </button>}>
-      <TravelBadge travelTime={times.get(selected.id) ?? null} destLat={selected.lat} destLng={selected.lng} originLat={origin.lat} originLng={origin.lng} />
+      {!restricted && <TravelBadge travelTime={times.get(selected.id) ?? null} destLat={selected.lat} destLng={selected.lng} originLat={origin.lat} originLng={origin.lng} />}
     </TablePanel>}
   </div>;
 }
@@ -129,7 +140,7 @@ export function TableExplorer({ mapboxToken, userLocation, origin, focusUser, lo
 function TablePanel({ t, origin, close, backup, children }: { t: Table; origin: UserLocation; close: () => void; backup: React.ReactNode; children: React.ReactNode }) {
   const note = siteNote(t);
   const observation = photoNote(t);
-  const photo = t.commons ? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(t.commons)}` : t.panorama ? `https://api.panoramax.xyz/en/index#pic=${encodeURIComponent(t.panorama)}` : null;
+  const photo = tablePhoto(t);
   const facts = [
     ["Net", t.net === "no" ? "Missing" : t.net === "yes" ? t.netMaterial ?? "Listed" : "Unknown"],
     ["Lighting", t.lit ?? "Unknown"], ["Cover", t.indoor === "yes" ? "Indoor" : t.covered ?? "Unknown"],
@@ -144,7 +155,15 @@ function TablePanel({ t, origin, close, backup, children }: { t: Table; origin: 
       {t.park && <p className="text-xs text-teal-100">Near {t.street}</p>}
     </div>
     <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
-      <p className={t.access === "public" ? "text-teal-800" : "text-orange-800"}><strong>{accessLabel(t)}.</strong> {t.access === "restricted" ? "Don’t enter without permission." : "Check signs before playing."}</p>
+      <p className={t.access === "public" ? "text-teal-800" : "text-orange-800"}><strong>{accessLabel(t)}.</strong> {t.school ? "This may be for pupils only. Use it only during posted public hours or with permission." : t.access === "restricted" ? "Don’t enter without permission." : "Check signs before playing."}</p>
+      {photo && <figure className="mt-3">
+        <a href={photo.source} target="_blank" rel="noreferrer" aria-label="Site photo">
+          <img alt={`Ping pong at ${t.park || t.street}`} src={photo.src} className="max-h-52 w-full rounded-xl bg-slate-100 object-contain" />
+        </a>
+        <figcaption className="mt-1 text-[11px] text-slate-600">
+          <a className="underline" href={photo.source} target="_blank" rel="noreferrer">{photo.author} ↗</a> · resized · {photo.cc0 ? "CC0" : <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>}
+        </figcaption>
+      </figure>}
       <div className="mt-3 rounded-xl bg-slate-50 p-3">
         <h3 className="font-semibold">Condition not verified</h3>
         {observation && <p className="mt-1 text-[13px]"><strong>Photo · </strong>{observation}</p>}
@@ -152,15 +171,14 @@ function TablePanel({ t, origin, close, backup, children }: { t: Table; origin: 
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">{facts.map(([label, value]) => value && <div key={String(label)} className="flex flex-wrap justify-between gap-1"><dt className="text-slate-600">{label}</dt><dd className="font-semibold capitalize">{value}</dd></div>)}</dl>
       </div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[13px] font-semibold text-teal-800 underline">
-        {photo && <a href={photo} target="_blank" rel="noreferrer">Site photo ↗</a>}
         <a href={`https://plattentreff.app/karte/?lat=${t.lat}&lng=${t.lng}&zoom=17`} target="_blank" rel="noreferrer">Look for nearby photos & reviews ↗</a>
       </div>
       {backup}
       <p className="mt-3 text-xs text-slate-600"><a href={`https://www.openstreetmap.org/${t.id.startsWith("n") ? "node" : "way"}/${t.id.slice(1)}`} target="_blank" rel="noreferrer" className="underline">OpenStreetMap · {t.id}</a>{t.checked && ` · Map check ${t.checked}`}</p>
     </div>
-    <div className="shrink-0 border-t border-slate-200 px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
+    {children && <div className="shrink-0 border-t border-slate-200 px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
       <p className="mb-2 text-xs text-slate-600">{distanceLabel(metres(t, origin))} straight line from {origin.isDefault ? "Berlin center" : "your location"}</p>
       {children}
-    </div>
+    </div>}
   </section>;
 }

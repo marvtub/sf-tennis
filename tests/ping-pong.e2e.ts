@@ -15,13 +15,13 @@ test("Berlin table discovery keeps routing bounded and records shareable", async
   expect(metadata).toEqual([]);
   const sport = page.getByLabel("Sport", { exact: true });
   await sport.selectOption("ping-pong");
-  await expect(page.getByText("2,592 mapped spots")).toBeVisible();
-  await expect(page.getByText("454 marked public")).toBeVisible();
+  await expect(page.getByText("2,091 mapped spots")).toBeVisible();
+  await expect(page.getByText("451 marked public")).toBeVisible();
   await expect(page).not.toHaveURL(/usc=/);
   await expect(page.getByText("USC Classic")).toHaveCount(0);
   await page.getByRole("button", { name: "Switch to list view" }).click();
-  await page.getByLabel("Public only").check();
-  await expect(page.getByText("454 mapped spots")).toBeVisible();
+  await page.getByLabel("Table access").selectOption("public");
+  await expect(page.getByText("451 mapped spots")).toBeVisible();
   await page.getByLabel("Table features").selectOption("lit");
   await page.getByRole("button", { name: "Search tables" }).click();
   const search = page.getByLabel("Filter tables");
@@ -38,6 +38,8 @@ test("Berlin table discovery keeps routing bounded and records shareable", async
   await expect(panel).toContainText("metal net");
   await expect(panel.getByRole("link", { name: /Walk directions/ })).toHaveAttribute("href", /destination=52.504668,13.464937/);
   await expect(panel.getByRole("link", { name: /Site photo/ })).toHaveAttribute("href", /panoramax/);
+  await expect.poll(() => panel.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(300);
+  await expect(panel).toContainText("ofr1tz / MapComplete");
   await expect(panel.getByRole("link", { name: /Book/ })).toHaveCount(0);
   await expect.poll(() => destinations).toEqual(["n4452242191:52.504668,13.464937"]);
   await page.reload();
@@ -46,9 +48,9 @@ test("Berlin table discovery keeps routing bounded and records shareable", async
   await expect(panel).not.toBeVisible();
   await expect(page).not.toHaveURL(/spot=/);
   await page.getByRole("button", { name: "Switch to list view" }).click();
-  await expect(page.getByLabel("Public only")).toBeChecked();
+  await expect(page.getByLabel("Table access")).toHaveValue("public");
   await expect(page.getByLabel("Table features")).toHaveValue("lit");
-  await page.getByLabel("Public only").uncheck();
+  await page.getByLabel("Table access").selectOption("all");
   await page.getByLabel("Table features").selectOption("condition");
   await expect(page.getByText("20 mapped spots")).toBeVisible();
   await search.fill("Rudolfplatz");
@@ -58,7 +60,38 @@ test("Berlin table discovery keeps routing bounded and records shareable", async
   await expect(panel.getByRole("link", { name: /Transit/ })).toBeInViewport();
   await sport.selectOption("tennis");
   await expect(page.getByRole("link", { name: /^Book / })).toHaveCount(18);
-  await expect(page).not.toHaveURL(/spot=|feature=|public=/);
+  await expect(page).not.toHaveURL(/spot=|feature=|public=|restricted=/);
+});
+
+test("school links explain the restriction without routing and offer public alternatives", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("**/api/directions?**", route => {
+    requests.push(route.request().url());
+    return route.fulfill({ json: { travelTimes: [] } });
+  });
+  await page.goto("/?city=berlin&sport=ping-pong&spot=n10138580627");
+  const panel = page.getByRole("region", { name: "Table details" });
+  await expect(panel).toContainText("School or education grounds");
+  await expect(panel.getByRole("link", { name: /directions|Transit/ })).toHaveCount(0);
+  expect(requests).toEqual([]);
+  await panel.getByRole("button", { name: /another public spot/ }).click();
+  await expect(panel).toContainText("Public access");
+  await expect(panel.getByRole("link", { name: /Transit/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Aerial view").click();
+  await expect(page.getByLabel("Aerial view")).toHaveAttribute("aria-pressed", "true");
+  const access = page.getByLabel("Table access");
+  await expect(access).toHaveValue("hide-restricted");
+  await page.getByLabel("Table features").selectOption("condition");
+  await expect(page.getByText("18 mapped spots")).toBeVisible();
+  await page.getByLabel("Table features").selectOption("all");
+  await access.selectOption("all");
+  await expect(page).toHaveURL(/restricted=1/);
+  await expect(page.getByText("2,592 mapped spots")).toBeVisible();
+  await page.getByLabel("Filter tables").fill("n10038447531");
+  await expect(page.getByText("1 mapped spot", { exact: true })).toBeVisible();
+  await access.selectOption("hide-restricted");
+  await expect(page.getByText("0 mapped spots")).toBeVisible();
 });
 
 test("nearest booking on the map honors USC and indoor filters", async ({ page }) => {

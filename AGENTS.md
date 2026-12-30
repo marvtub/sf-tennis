@@ -7,10 +7,15 @@ repository.
 
 Court Finder lists Berlin tennis and padel venues with external booking links
 in `src/lib/berlin.ts`. Never treat external calendars as live or fully booked.
+Only `/api/berlin-times` verifies today's listed indoor starts at Wittenau.
+Use its public default-day GET only. Treat failures as unknown. Guest prices
+are not slots and exclude any future USC credit or refund.
 California tennis and pickleball use rec.us, weather and travel context.
 Berlin ping pong uses `public/berlin-tables.json`, a separate ODbL database.
 Keep attribution and access uncertainty visible. Never route the entire snapshot,
 use check dates as condition reports, or imply table reservations or occupancy.
+Hide restricted sites by default and never route to them. Keep reviewed photo
+credits, source links and licenses with the resized images (see README).
 
 Do not reintroduce login, friends, favourites, private match history, D1
 persistence, OAuth metadata, bearer-token APIs, or protected user data unless
@@ -51,7 +56,7 @@ There is no linter config or formatter. Do not invent commands that are not in
 - `/openapi.json` - OpenAPI 3.1 contract.
 - `/.well-known/api-catalog`, `/.well-known/agent-skills/index.json`, and
   `/.well-known/agent-skills/sf-tennis/SKILL.md` - discovery metadata.
-- `/api/courts`, `/api/directions`, `/api/health` - public API routes.
+- `/api/courts`, `/api/berlin-times`, `/api/directions`, `/api/health` - public API routes.
 
 `src/middleware.ts` adds Link discovery headers on `/` and `/docs`, serves
 Markdown for those pages when `Accept: text/markdown` is requested, applies

@@ -54,8 +54,13 @@ class Context(osmium.SimpleHandler):
         kind = None
         if t.get('boundary') == 'administrative' and t.get('admin_level') in ('9', '10'):
             kind = 'neighborhood'
-        elif t.get('amenity') in ('school', 'kindergarten', 'prison'):
-            kind = 'school' if t.get('amenity') != 'prison' else 'restricted'
+        elif (t.get('amenity') in ('school', 'kindergarten', 'childcare')
+              or t.get('landuse') in ('education', 'school')
+              or t.get('building') in ('school', 'kindergarten')
+              or t.get('school') == 'yard'):
+            kind = 'school'
+        elif t.get('amenity') == 'prison':
+            kind = 'restricted'
         elif t.get('access') in ('private', 'no', 'residents', 'customers', 'permit'):
             kind = 'restricted'
         elif t.get('leisure') in ('park', 'playground', 'recreation_ground', 'sports_centre') or t.get('place') == 'square':
@@ -87,6 +92,7 @@ def build(osm, context):
         def area_name(kind):
             return next((a[2] for a in within if a[1] == kind), None)
         street = context.streets[streets.nearest(geo.Point(*point(lon, lat)))][1]
+        school = any(a[1] == 'school' for a in within)
         access = t.get('access')
         if access in ('no', 'private', 'residents', 'permit', 'customers'):
             access = 'restricted'
@@ -102,6 +108,8 @@ def build(osm, context):
                    access=access, fee=fee, net=t.get('pitch:net', t.get('net')), lit=t.get('lit'),
                    covered=t.get('covered'), wheelchair=t.get('wheelchair'), material=t.get('material'),
                    ground=t.get('surface'), checked=t.get('check_date'), indoor=t.get('indoor'))
+        if school:
+            rec['school'] = True
         if t.get('wikimedia_commons', '').startswith('File:'):
             rec['commons'] = t['wikimedia_commons'][5:]
         if 'panoramax' in t:
