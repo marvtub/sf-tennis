@@ -68,13 +68,13 @@ export function SlotGrid({ courts }: SlotGridProps) {
               className={`
                 flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors
                 ${isSelected
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-[#125248] text-white"
+                  : "bg-[#f2f6f4] text-[#112f2b] hover:bg-teal-50"
                 }
               `}
             >
               <div>{formatDateShort(date)}</div>
-              <div className={`text-[10px] ${isSelected ? "text-blue-200" : "text-gray-400"}`}>
+              <div className={`text-[10px] ${isSelected ? "text-teal-100" : "text-[#536b64]"}`}>
                 {slotsOnDate} slot{slotsOnDate !== 1 ? "s" : ""}
                 {isToday && " · today"}
               </div>
@@ -95,7 +95,7 @@ export function SlotGrid({ courts }: SlotGridProps) {
               <span className="text-sm font-medium text-gray-700">
                 {court.courtNumber}
               </span>
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-[#536b64]">
                 ${court.priceCentsPerHour / 100}/hr ·{" "}
                 {court.allowedDurations.join("/")}min
               </span>

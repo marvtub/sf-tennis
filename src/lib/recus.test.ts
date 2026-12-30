@@ -20,6 +20,7 @@ const DETAIL = (overrides = {}) => ({
     images: {
       detail: { url: "https://example.com/detail.jpg" },
       thumbnail: { url: "https://example.com/thumb.jpg" },
+      smallGallery2: { url: "https://example.com/gallery.jpg" },
     },
     courts: [
       {
@@ -74,6 +75,7 @@ describe("fetchAllCourts", () => {
     expect(loc.name).toBe("Test Location");
     expect(loc.lat).toBe(37.77);
     expect(loc.imageUrl).toBe("https://example.com/detail.jpg");
+    expect(loc.galleryUrls).toEqual(["https://example.com/gallery.jpg"]);
     // Archived courts are dropped; live slots arrive client-side.
     expect(loc.courts.map((c) => c.id)).toEqual(["court-1"]);
     expect(loc.courts[0]).toMatchObject({

@@ -21,7 +21,6 @@ import { getEffectiveDate, SlotGrid } from "./SlotGrid";
 interface ElementProps {
   "aria-pressed"?: boolean;
   children?: ReactNode;
-  className?: string;
 }
 
 function getText(node: ReactNode): string {
@@ -35,19 +34,6 @@ function getText(node: ReactNode): string {
     return getText(node.props.children);
   }
   return "";
-}
-
-function hasClass(node: ReactNode, className: string): boolean {
-  if (Array.isArray(node)) {
-    return node.some((child) => hasClass(child, className));
-  }
-  if (!isValidElement<ElementProps>(node)) {
-    return false;
-  }
-  return (
-    node.props.className?.includes(className) === true ||
-    hasClass(node.props.children, className)
-  );
 }
 
 function getDateButtonPressedStates(node: ReactNode): Array<boolean | undefined> {
@@ -125,7 +111,7 @@ describe("SlotGrid", () => {
     const rendered = SlotGrid({ courts });
     const text = getText(rendered);
 
-    expect(hasClass(rendered, "bg-blue-600 text-white")).toBe(true);
+    expect(getDateButtonPressedStates(rendered)).toEqual([true]);
     expect(text).toContain("09:00");
     expect(text).not.toContain("No slots");
   });

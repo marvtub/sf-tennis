@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CourtLocation } from "@/types";
-import { CourtPanel } from "./CourtPanel";
+import { CourtPanel, hasWinterRates } from "./CourtPanel";
 
 const location: CourtLocation = {
   id: "alice-marble",
@@ -40,6 +40,15 @@ function renderPanel(hoursOfOperation: string) {
 }
 
 describe("CourtPanel", () => {
+  it("only applies Tennisfreunde rates through the final evening in Berlin", () => {
+    const id = "berlin-tennisfreunde";
+    expect(hasWinterRates(id, Date.parse("2026-11-08T22:59:59Z"))).toBe(false);
+    expect(hasWinterRates(id, Date.parse("2026-11-08T23:00:00Z"))).toBe(true);
+    expect(hasWinterRates("berlin-spok", Date.parse("2027-01-05"))).toBe(false);
+    expect(hasWinterRates(id, Date.parse("2027-04-11T21:59:59Z"))).toBe(true);
+    expect(hasWinterRates(id, Date.parse("2027-04-11T22:00:00Z"))).toBe(false);
+  });
+
   it("omits the hours row when hours are unavailable", () => {
     const markup = renderPanel("");
 
