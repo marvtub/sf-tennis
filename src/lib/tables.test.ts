@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { filterTables, photoNote, siteNote, tableFacts, type Table } from "./tables";
+import { filterTables, photoNote, siteNote, tableFacts, tablePhoto, type Table } from "./tables";
 import { berlinVenues } from "./berlin";
 import { CITIES } from "./constants";
 import { metres } from "./nearby";
@@ -21,25 +21,35 @@ describe("Berlin table snapshot", () => {
   });
 
   it("does not infer public access or usable nets from missing tags or check dates", () => {
-    const publicSpots = filterTables(tables, "", "all", true);
-    expect(publicSpots).toHaveLength(454);
+    const publicSpots = filterTables(tables, "", "all", "public");
+    expect(publicSpots).toHaveLength(451);
+    expect(tables.filter(t => t.school)).toHaveLength(382);
+    expect(filterTables(tables, "", "all", "hide-restricted")).toHaveLength(2091);
+    expect(filterTables(tables, "", "all", "hide-restricted").some(t => t.school || t.access === "restricted")).toBe(false);
     expect(publicSpots.every(t => t.access === "public")).toBe(true);
-    expect(filterTables(tables, "", "missing", false)).toHaveLength(4);
-    expect(filterTables(tables, "", "net", false)).toHaveLength(55);
-    const [spot] = filterTables(tables, "Rudolfplatz", "notes", false);
+    expect(filterTables(tables, "", "missing", "all")).toHaveLength(4);
+    expect(filterTables(tables, "", "net", "all")).toHaveLength(55);
+    const [spot] = filterTables(tables, "Rudolfplatz", "notes", "all");
     expect(siteNote(spot)).toMatch(/quality/);
     expect(tableFacts(spot)).toContain("Access unknown");
-    expect(filterTables([spot], "", "net", false)).toEqual([]);
-    expect(filterTables([spot], "", "all", true)).toEqual([]);
+    expect(filterTables([spot], "", "net", "all")).toEqual([]);
+    expect(filterTables([spot], "", "all", "public")).toEqual([]);
   });
 
   it("matches local spellings and anchors visual observations to their original source", () => {
-    expect(filterTables(tables, "Bohmischer Platz Neukolln", "free", true)).toHaveLength(2);
-    const [spot] = filterTables(tables, "simplonstrasse", "lit", true);
+    expect(filterTables(tables, "Bohmischer Platz Neukolln", "free", "public")).toHaveLength(2);
+    const [spot] = filterTables(tables, "simplonstrasse", "lit", "public");
     expect(spot.id).toBe("n4452242191");
     expect(photoNote(spot)).toMatch(/Aug 2025/);
     expect(photoNote({ ...spot, panorama: "another-photo" })).toBeUndefined();
     expect(tables.filter(photoNote)).toHaveLength(15);
-    expect(filterTables(tables, "", "condition", false)).toHaveLength(20);
+    expect(filterTables(tables, "", "condition", "all")).toHaveLength(20);
+    const photos = filterTables(tables, "", "photos", "hide-restricted");
+    expect(photos).toHaveLength(15);
+    for (const t of photos) {
+      const image = tablePhoto(t)!;
+      expect(image.author).toBeTruthy();
+      expect(readFileSync(`public${image.src}`).subarray(8, 12).toString()).toBe("WEBP");
+    }
   });
 });

@@ -111,6 +111,28 @@ const openapi = {
         },
       },
     },
+    "/api/berlin-times": {
+      get: {
+        tags: ["Availability"],
+        summary: "Check today's indoor openings at Sportcenter Wittenau only.",
+        description: "Berlin local time. Tennis: 60 minutes. Paid table tennis: 45 minutes. No outdoor table data. Recheck with the club before booking.",
+        parameters: [{ name: "sport", in: "query", required: true, schema: { type: "string", enum: ["tennis", "ping-pong"] } }],
+        responses: {
+          "200": {
+            description: "Listed future start times, not reservations. Discard after two minutes or at midnight in Berlin.",
+            content: { "application/json": { schema: {
+              type: "object", required: ["checkedAt", "starts"],
+              properties: {
+                checkedAt: { type: "integer", description: "Unix time in milliseconds" },
+                starts: { type: "array", uniqueItems: true, items: { type: "string", example: "18:15" } },
+              },
+            } } },
+          },
+          "400": { description: "Missing or unsupported sport." },
+          "502": { description: "Could not verify the calendar. Availability is unknown." },
+        },
+      },
+    },
     "/api/directions": {
       get: {
         tags: ["Travel"],
@@ -170,7 +192,7 @@ const openapi = {
           slotsPending: {
             type: "boolean",
             description:
-              "True for rec.us; false for Berlin, where times are only available on the venue calendar.",
+              "True for rec.us; false for Berlin, where this endpoint only links to venue calendars.",
           },
           courts: {
             type: "array",

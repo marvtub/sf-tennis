@@ -27,6 +27,7 @@ interface MapViewProps {
   city: CityId;
   tables?: Table[];
   tableSearch?: string;
+  aerial?: boolean;
 }
 
 export function MapView({
@@ -43,6 +44,7 @@ export function MapView({
   city,
   tables,
   tableSearch = "",
+  aerial = false,
 }: MapViewProps) {
   const cityConfig = CITIES[city] ?? CITIES[DEFAULT_CITY];
   const showUser = focusUser && !userLocation.isDefault;
@@ -84,7 +86,7 @@ export function MapView({
         onClick={event => ping ? pickTable(event, onSelectCourt) : onSelectCourt(null)}
         onZoomEnd={({ viewState }) => onDetailZoom?.(!cityConfig.externalBooking && viewState.zoom >= cityConfig.zoom)}
         mapboxAccessToken={mapboxToken}
-        mapStyle="mapbox://styles/mapbox/streets-v12"
+        mapStyle={aerial ? "mapbox://styles/mapbox/satellite-streets-v12" : "mapbox://styles/mapbox/streets-v12"}
         fadeDuration={100}
         dragRotate={false}
         pitchWithRotate={false}

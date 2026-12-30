@@ -16,6 +16,7 @@ import { applyFilter, getAvailableDates } from "@/lib/filter";
 import { classicCourt } from "@/lib/usc";
 import { NearbyBooking } from "./NearbyBooking";
 
+const TimeFinder = dynamic(() => import("./TimeFinder").then(m => m.TimeFinder), { ssr: false });
 const TableExplorer = dynamic(() => import("./TableExplorer").then(m => m.TableExplorer), { ssr: false, loading: LoadingSkeleton });
 
 const LocationList = dynamic(
@@ -40,6 +41,14 @@ export default function HomePage() {
   const sport = config.sports.find((s) => s === params.get("sport")) ?? "tennis";
 
   const ping = sport === "ping-pong";
+  const [showTimes, setShowTimes] = useState(city === "berlin" && params.get("times") === "1");
+  function toggleTimes(open: boolean) {
+    setShowTimes(open);
+    const url = new URL(window.location.href);
+    if (open) url.searchParams.set("times", "1");
+    else url.searchParams.delete("times");
+    window.history.replaceState(null, "", url);
+  }
   const [selectedId, setSelection] = useState<string | null>(city === "berlin" ? params.get("spot") : null);
   // Share the selected place, never a user's position or personal data.
   const setSelectedId = useCallback((id: string | null) => {
@@ -69,6 +78,9 @@ export default function HomePage() {
     url.searchParams.delete("spot");
     url.searchParams.delete("feature");
     url.searchParams.delete("public");
+    url.searchParams.delete("restricted");
+    url.searchParams.delete("times");
+    setShowTimes(false);
     if (nextCity !== "berlin" || nextSport === "ping-pong") url.searchParams.delete("usc");
     else if (uscOnly) url.searchParams.set("usc", "classic");
     url.searchParams.set(
@@ -183,6 +195,7 @@ export default function HomePage() {
         onRequestLocation={locate}
         onToggleView={() => setViewMode((m) => (m === "map" ? "list" : "map"))}
         onShowSearch={() => setShowSearch(true)}
+        onFindTime={city === "berlin" ? () => toggleTimes(true) : undefined}
       />
 
       {position.status === "denied" || position.status === "fallback" || position.status === "unsupported" ? (
@@ -260,6 +273,11 @@ export default function HomePage() {
 
       {viewMode === "map" && config.externalBooking && !ping && !selectedCourt && (
         <NearbyBooking key={`${sport}-${uscOnly}-${indoorOnly}-${locateId}-${origin.isDefault}`} courts={courts} origin={origin} select={setSelectedId} />
+      )}
+      {showTimes && city === "berlin" && (
+        <TimeFinder courts={courts} origin={origin} sport={sport} indoor={indoorOnly} classic={uscOnly}
+          onIndoor={checked => { setIndoorOnly(checked); setSelectedId(null); }} onClassic={changeClassic}
+          onSelect={id => { toggleTimes(false); setSelectedId(id); }} close={() => toggleTimes(false)} />
       )}
       {/* ⌘K Command Palette */}
       {showSearch && !ping && (

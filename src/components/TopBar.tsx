@@ -20,6 +20,7 @@ interface TopBarProps {
   onRequestLocation: () => void;
   onToggleView: () => void;
   onShowSearch: () => void;
+  onFindTime?: () => void;
 }
 
 export function TopBar({
@@ -36,6 +37,7 @@ export function TopBar({
   onRequestLocation,
   onToggleView,
   onShowSearch,
+  onFindTime,
 }: TopBarProps) {
   const [showMenu, setShowMenu] = useState(false);
   const menuId = useId();
@@ -87,6 +89,10 @@ export function TopBar({
           </svg>
           Court Finder
         </h1>
+        {onFindTime && <button onClick={onFindTime} aria-label="Find a time" className="flex h-10 items-center gap-1.5 rounded-xl bg-[#d6fc6c] px-2 text-xs font-bold text-teal-950 hover:bg-lime-200 sm:px-3">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+          <span className="hidden lg:inline">Find a time</span><span className="max-[354px]:hidden lg:hidden">Times</span>
+        </button>}
         <button onClick={onShowSearch} aria-label={sport === "ping-pong" ? "Search tables" : "Search courts"} className="inline-flex h-10 items-center justify-center gap-3 rounded-xl px-2.5 text-sm text-slate-600 hover:bg-slate-100 lg:mr-3 lg:border lg:border-slate-200">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
           <span className="hidden lg:inline">Search</span><kbd className="hidden text-xs lg:inline">⌘K</kbd>
@@ -162,7 +168,7 @@ export function TopBar({
             }`}
           >
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
-            <span className="max-[350px]:hidden">{userLocationStatus === "requesting" ? "Locating…" : "Locate"}</span>
+            <span className={onFindTime ? "max-[445px]:hidden md:max-lg:hidden" : "max-[350px]:hidden"}>{userLocationStatus === "requesting" ? "Locating…" : "Locate"}</span>
           </button>
 
           {/* Menu button */}
