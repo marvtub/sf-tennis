@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Layer, Marker, Source, useMap, type MapMouseEvent } from "react-map-gl/mapbox";
 import type { GeoJSONSource } from "mapbox-gl";
-import { tableColors, type Table } from "@/lib/tables";
+import { tableColors, tableStatus, type Table } from "@/lib/tables";
 
 // One shared high-DPI icon for all points, including after a map style switch.
 function paddleIcon() {
@@ -48,7 +48,7 @@ export function TableLayer({ tables, selectedId, search }: { tables: Table[]; se
     type: "FeatureCollection",
     features: tables.map(t => ({
       type: "Feature", geometry: { type: "Point", coordinates: [t.lng, t.lat] },
-      properties: { spot: t.id, access: t.access ?? "unknown" },
+      properties: { spot: t.id, color: tableColors[tableStatus(t)] },
     })),
   }), [tables]);
 
@@ -101,7 +101,7 @@ export function TableLayer({ tables, selectedId, search }: { tables: Table[]; se
         "circle-stroke-width": 3, "circle-stroke-color": "#082c38", "circle-stroke-opacity": 0.16,
       }} />
       <Layer id="table-points" type="circle" filter={["!", ["has", "point_count"]]} paint={{
-        "circle-color": ["match", ["get", "access"], "public", tableColors.public, "restricted", tableColors.restricted, tableColors.unknown],
+        "circle-color": ["get", "color"],
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 12, 17, 15],
         "circle-stroke-width": 3, "circle-stroke-color": "white",
       }} />

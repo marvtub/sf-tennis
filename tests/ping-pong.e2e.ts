@@ -52,10 +52,12 @@ test("Berlin table discovery keeps routing bounded and records shareable", async
   await expect(page.getByLabel("Table features")).toHaveValue("lit");
   await page.getByLabel("Table access").selectOption("all");
   await page.getByLabel("Table features").selectOption("condition");
-  await expect(page.getByText("20 mapped spots")).toBeVisible();
+  await expect(page.getByText("28 mapped spots")).toBeVisible();
   await search.fill("Rudolfplatz");
   await page.getByRole("button", { name: /Rudolfplatz/ }).click();
-  await expect(panel).toContainText("Access unknown");
+  await expect(panel).toContainText("Public green space");
+  await expect(panel).toContainText("Table access isn’t confirmed");
+  await expect(panel.getByRole("link", { name: /Berlin public grounds register/ })).toHaveAttribute("href", /daten.berlin.de/);
   await expect(panel).toContainText("The Berliner, 2023");
   await expect(panel.getByRole("link", { name: /Transit/ })).toBeInViewport();
   await sport.selectOption("tennis");
@@ -82,8 +84,10 @@ test("school links explain the restriction without routing and offer public alte
   await expect(page.getByLabel("Aerial view")).toHaveAttribute("aria-pressed", "true");
   const access = page.getByLabel("Table access");
   await expect(access).toHaveValue("hide-restricted");
+  await page.getByLabel("Table features").selectOption("grounds");
+  await expect(page.getByText("1,154 mapped spots")).toBeVisible();
   await page.getByLabel("Table features").selectOption("condition");
-  await expect(page.getByText("18 mapped spots")).toBeVisible();
+  await expect(page.getByText("26 mapped spots")).toBeVisible();
   await page.getByLabel("Table features").selectOption("all");
   await access.selectOption("all");
   await expect(page).toHaveURL(/restricted=1/);
@@ -92,6 +96,23 @@ test("school links explain the restriction without routing and offer public alte
   await expect(page.getByText("1 mapped spot", { exact: true })).toBeVisible();
   await access.selectOption("hide-restricted");
   await expect(page.getByText("0 mapped spots")).toBeVisible();
+});
+
+test("photo details add net evidence without giving a public playground public table status", async ({ page }) => {
+  await page.goto("/?city=berlin&sport=ping-pong&spot=n12044593253");
+  const panel = page.getByRole("region", { name: "Table details" });
+  await expect(panel).toContainText("Public playground");
+  await expect(panel).toContainText("Table access isn’t confirmed");
+  await expect(panel).toContainText("2 tables · Perforated nets · Brick paving");
+  await expect(panel).toContainText("Also unconfirmed: lighting, entry fee");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Switch to list view" }).click();
+  await page.getByLabel("Table features").selectOption("net");
+  await page.getByLabel("Filter tables").fill("n13243293335");
+  await page.getByRole("button", { name: /6 tables pictured/ }).click();
+  await expect(panel).toContainText("In the photo · May 2026");
+  await expect(panel).toContainText("6 tables · Fixed nets");
+  await expect(panel.getByRole("link", { name: /Transit/ })).toBeInViewport();
 });
 
 test("nearest booking on the map honors USC and indoor filters", async ({ page }) => {

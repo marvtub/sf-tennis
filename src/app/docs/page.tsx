@@ -172,8 +172,8 @@ export default function DocsPage() {
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
               In Berlin, use Find a time to compare tennis and padel guest prices per player.
               Check openings on the venue’s calendar. For ping pong, select Times for paid indoor tables at Sportcenter Wittenau.
-              The ping pong map hides known restricted sites, including school grounds. Public only also hides spots with unknown access.
-              Site photos and aerial views don’t guarantee condition or entry.
+              The ping pong map hides restricted sites, including schools. Green pins mark public tables. Blue pins are on public grounds, but table access is unconfirmed. Choose Public only for green pins.
+              Photos show what was visible when taken, not current condition or permission to play.
               In San Francisco and Mountain View,
               check live tennis and pickleball openings directly on the map.
             </p>
