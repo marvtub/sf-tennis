@@ -5,7 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CourtLocation } from "@/types";
+import { berlinVenues } from "@/lib/berlin";
 import { CourtPanel, hasWinterRates } from "./CourtPanel";
+import { VenueCover } from "./VenueCover";
 
 const location: CourtLocation = {
   id: "alice-marble",
@@ -47,6 +49,18 @@ describe("CourtPanel", () => {
     expect(hasWinterRates("berlin-spok", Date.parse("2027-01-05"))).toBe(false);
     expect(hasWinterRates(id, Date.parse("2027-04-11T21:59:59Z"))).toBe(true);
     expect(hasWinterRates(id, Date.parse("2027-04-11T22:00:00Z"))).toBe(false);
+  });
+
+  it("keeps preview notes with their Playtomic image, never the court illustration", () => {
+    const previews = berlinVenues("padel").filter(v => v.booking?.provider === "Playtomic");
+    expect(previews).toHaveLength(18);
+    for (const venue of previews) {
+      const markup = renderToStaticMarkup(<VenueCover location={venue} sport="padel" />);
+      expect(markup).toContain("In the preview:");
+      if (venue.id === "berlin-pdlx") expect(markup).toMatch(/logo/i);
+      if (venue.id === "berlin-pbc") expect(markup).toMatch(/exterior|building/i);
+    }
+    expect(renderToStaticMarkup(<VenueCover location={location} sport="tennis" />)).not.toContain("figcaption");
   });
 
   it("omits the hours row when hours are unavailable", () => {

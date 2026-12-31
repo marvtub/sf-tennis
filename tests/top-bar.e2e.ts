@@ -37,6 +37,7 @@ test("Berlin links to real calendars without reporting empty live slots", async 
   const venue = page.getByRole("region", { name: "Padel Berlin Ostkreuz" });
   await expect(venue.getByText("1 indoor, 2 outdoor")).toBeVisible();
   await expect(venue.locator("img")).toHaveCount(0);
+  await expect(venue.locator("figcaption")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Book on Playtomic ↗" })).toHaveAttribute(
     "href",
     "https://playtomic.com/clubs/padel-berlin-ostkreuz"
@@ -163,6 +164,41 @@ test("shows California venues before live times and doesn’t mistake errors for
   await expect(panel.getByRole("link", { name: /Open calendar/ })).toBeInViewport();
   await expect(page.getByRole("button", { name: /Check times on rec.us.*Test Park/ })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/0 this week|Fully booked/);
+});
+
+test("venue captions follow the displayed image, not the gallery position", async ({ page }) => {
+  const base = "https://prod-rec-tech-img-bucket-8656aa2.s3.us-west-1.amazonaws.com/location-81cd2b08-8ea6-40ee-8c89-aeba92506576/gallery/";
+  const sign = `${base}smallGallery1.jpg`;
+  const court = `${base}smallGallery2.jpg?1712168739711`;
+  await page.route("**/api/courts?**", route => route.fulfill({ json: {
+    courts: [{ id: "81cd2b08-8ea6-40ee-8c89-aeba92506576", name: "Alice Marble", address: "Greenwich Street", lat: 37.8, lng: -122.42,
+      imageUrl: `${base}mainGallery.jpg`, galleryUrls: [sign, sign, court, `${court}0`],
+      courts: [{ id: "one", availableSlots: [] }], totalSlotsToday: 0, totalSlotsWeek: 0, availabilityStatus: "full" }], slotsPending: false,
+  } }));
+  await page.route("**/api/directions?**", route => route.fulfill({ json: { travelTimes: [] } }));
+  await page.route("https://api.rec.us/**", route => route.abort());
+  await page.route(`${base}**`, route => route.request().url().endsWith("mainGallery.jpg") ? route.abort() : route.fulfill({
+    contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" />',
+  }));
+  await page.goto("/?city=sf&sport=tennis");
+  await page.getByRole("button", { name: "Switch to list view" }).click();
+  await page.getByRole("button", { name: /Alice Marble/ }).first().click();
+  const panel = page.getByRole("region", { name: "Alice Marble" });
+  await expect(panel.locator("figcaption")).toContainText(/steps/i);
+  await panel.getByRole("button", { name: /View photos/ }).click();
+  const gallery = page.getByRole("dialog");
+  await expect(gallery).toContainText(/steps/i);
+  await expect(gallery).toContainText("1 of 3");
+  await page.keyboard.press("ArrowRight");
+  await expect(gallery.getByRole("img")).toHaveAttribute("src", court);
+  await expect(gallery).toContainText(/net/i);
+  await expect(gallery).toContainText("Reviewed Dec 2026");
+  await gallery.getByRole("button", { name: "Next photo" }).click();
+  await expect(gallery.getByRole("img")).toHaveAttribute("src", `${court}0`);
+  await expect(gallery).not.toContainText(/Reviewed|steps|net/i);
+  await page.keyboard.press("Escape");
+  await expect(panel.locator("figcaption")).toContainText(/steps/i);
+  await expect(panel.getByRole("link", { name: /Open calendar/ })).toBeInViewport();
 });
 
 test("Locate distinguishes a distant device, a timeout and denied permission", async ({ page }) => {

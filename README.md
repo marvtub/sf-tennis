@@ -24,6 +24,12 @@ Berlin’s [USC Classic filter](https://tennis.marvinaziz.de/?city=berlin&sport=
 - Publishes docs, Markdown, OpenAPI, API catalog, and agent skill discovery.
 - Runs on Next.js App Router and Cloudflare Workers via OpenNext.
 
+## Venue images
+
+The venue panel and gallery show static notes for 100 rec.us images across 34 California venues and 18 Berlin Playtomic previews. These include signs, logos and exterior views. The review date is not the capture date. A pictured lamp does not confirm night play, and a pictured court does not confirm its current condition, sport, access or availability.
+
+`src/lib/venue-photos.ts` matches the entire provider URL, including any version. Check the image again before changing its note. Some providers can replace an image at the same URL. No notes for illustrations, failed images or unreviewed URLs. The app does not host copies of these provider images or run a model on visits.
+
 ## Berlin time finder
 
 [Find a time](https://tennis.marvinaziz.de/?city=berlin&sport=padel&times=1) compares the lowest published indoor guest price for a full hour at or after the selected Berlin time. Split the court two or four ways. The budget is strictly below the selected limit, before add-ons and without applying any USC benefit. `src/lib/berlin-times.ts` cites the 11 rate schedules reviewed for winter 2026/27. Unverified hours, holidays and expired prices are not budget matches. Playtomic and supported eBuSy links preselect the day. Padelmia opens an external search around the requested time, without other filters.
