@@ -82,6 +82,8 @@ export function tableName(t: Table) {
   return t.park || `Near ${t.street}`;
 }
 
+export const tableColors = { public: "#00785c", unknown: "#6935d3", restricted: "#ba3d0a" };
+
 export function accessLabel(t: Table) {
   if (t.school) return "School or education grounds";
   return t.access === "public" ? "Public access" : t.access === "restricted" ? "Restricted area" : "Access unknown";
