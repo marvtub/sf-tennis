@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { CourtLocation } from "@/types";
 import { SPORTS, type Sport } from "@/lib/constants";
+import { venuePhotoNote } from "@/lib/venue-photos";
 import { VenueIcon } from "./VenueIcon";
 
 // Public link previews supplied by the venues’ Playtomic booking pages, Dec 2026.
@@ -70,35 +71,54 @@ export function VenueCover({ location, sport }: { location: CourtLocation; sport
   const setting = location.booking?.setting;
   const label = setting ? `${setting} ${sport}` : SPORTS[sport].label;
   const current = (index ?? 0) % (photos.length || 1);
+  const coverNote = venuePhotoNote(photos[0]);
+  const currentNote = venuePhotoNote(photos[current]);
+  const buttonLabel = preview ? "Preview" : "Photo";
   const step = (direction: number) => setIndex((current + direction + photos.length) % photos.length);
   function skip(url: string) {
     setFailed((prev) => [...prev, url]);
   }
   return (
-    <div className="relative h-[clamp(112px,16dvh,136px)] bg-teal-900 md:h-[clamp(128px,19dvh,174px)]">
-      <CourtArt indoor={setting === "Indoor"} />
-      {photos.length > 0 && <img src={photos[0]} alt="" decoding="async" referrerPolicy="no-referrer"
-        onError={() => skip(photos[0])} className="absolute inset-0 size-full object-cover" />}
-      <div className="absolute inset-0 flex items-end bg-linear-to-t from-black/60 via-transparent to-transparent px-5 pb-4 text-[13px] font-semibold text-white">{label}</div>
-      {photos.length > 0 ? <>
-        <button className={photoButton} aria-label={`View photos of ${location.name}`} onClick={() => { setIndex(0); dialog.current?.showModal(); }}>
-          <VenueIcon name="camera" size={16} />{photos.length > 1 ? `1 / ${photos.length}` : "Photo"}
-        </button>
+    <figure className="relative bg-[#f2f6f4]">
+      <div className="relative h-[clamp(112px,16dvh,136px)] overflow-hidden bg-teal-900 md:h-[clamp(128px,19dvh,174px)]">
+        <CourtArt indoor={setting === "Indoor"} />
+        {photos.length > 0 && <img src={photos[0]} alt="" decoding="async" referrerPolicy="no-referrer"
+          onError={() => skip(photos[0])} className="absolute inset-0 size-full object-cover" />}
+        <div className="absolute inset-0 flex items-end bg-linear-to-t from-black/60 via-transparent to-transparent px-5 pb-4 text-[13px] font-semibold text-white">{label}</div>
+        {photos.length > 0 ? (
+          <button className={photoButton} aria-label={`View photos of ${location.name}`} onClick={() => { setIndex(0); dialog.current?.showModal(); }}>
+            <VenueIcon name="camera" size={16} />{photos.length > 1 ? `1 / ${photos.length}` : buttonLabel}
+          </button>
+        ) : location.id === "berlin-tennisfreunde" && (
+          <a href="https://tennisfreunde.berlin/#h-galerie" target="_blank" rel="noopener noreferrer" className={photoButton}>
+            <VenueIcon name="camera" size={16} />Club photos ↗
+          </a>
+        )}
+      </div>
+      {photos.length > 0 && (
         <dialog ref={dialog} onClose={() => setIndex(null)} aria-label={`${location.name} photos`} className="m-auto w-[min(92vw,960px)] rounded-2xl bg-[#102e2a] text-white backdrop:bg-black/65"
           onKeyDown={(e) => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); }}>
           <button aria-label="Close photo" className="absolute top-3 right-3 rounded-full bg-black/65 p-3" onClick={() => dialog.current?.close()}><VenueIcon name="close" /></button>
-          {index !== null && <img src={photos[current]} alt={location.name} referrerPolicy="no-referrer" className="max-h-[72dvh] w-full object-contain" onError={() => skip(photos[current])} />}
+          {index !== null && <>
+            <img key={photos[current]} src={photos[current]} alt={location.name} referrerPolicy="no-referrer" className="max-h-[min(72dvh,calc(100dvh-160px))] w-full object-contain" onError={() => skip(photos[current])} />
+            <div aria-live="polite" className="text-center">
+              {currentNote && <>
+                <p className="px-5 pt-4 text-sm text-balance">{currentNote}</p>
+                <p className="mt-1 text-xs text-teal-100">Reviewed Dec 2026 · Not a live view</p>
+              </>}
+            </div>
+          </>}
           <div className="flex min-h-14 items-center justify-center gap-3 text-sm">
             {photos.length > 1 && <button className="p-3" aria-label="Previous photo" onClick={() => step(-1)}><VenueIcon name="left" /></button>}
             {location.booking?.provider ?? "rec.us"} · {current + 1} of {photos.length}
             {photos.length > 1 && <button className="p-3" aria-label="Next photo" onClick={() => step(1)}><VenueIcon name="right" /></button>}
           </div>
         </dialog>
-      </> : location.id === "berlin-tennisfreunde" && (
-        <a href="https://tennisfreunde.berlin/#h-galerie" target="_blank" rel="noopener noreferrer" className={photoButton}>
-          <VenueIcon name="camera" size={16} />Club photos ↗
-        </a>
       )}
-    </div>
+      {coverNote && <figcaption className="flex items-start gap-2 px-5 py-2.5 text-[13px] leading-snug text-[#35564f] md:px-[23px]">
+        <span className="mt-0.5 shrink-0"><VenueIcon name="camera" size={15} /></span>
+        <span><strong>{preview ? "In the preview" : "In the photo"}:</strong> {coverNote}</span>
+      </figcaption>}
+    </figure>
   );
 }
