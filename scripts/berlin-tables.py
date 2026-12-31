@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["osmium>=4.0", "shapely>=2.0"]
 # ///
-"""uv run scripts/berlin-tables.py /path/to/berlin-latest.osm.pbf [cached-overpass.json]
+"""uv run scripts/berlin-tables.py /path/to/berlin-latest.osm.pbf [cached-overpass.json] [cached-grounds-dir]
 
 PBF: https://download.geofabrik.de/europe/germany/berlin.html
 The Berlin state boundary comes from Overpass; the local extract supplies street
@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 
 import osmium
 import shapely as geo
+from shapely.geometry import shape
 
 QUERY = '''[out:json][timeout:60];area["ISO3166-2"="DE-BE"]->.b;
 (nwr["sport"~"(^|;)table_tennis(;|$)"](area.b);nwr["leisure"="table_tennis"](area.b);
@@ -27,6 +28,23 @@ def fetch():
     request = Request(url, headers={'User-Agent': 'CourtFinder-Berlin/1.0 (https://tennis.marvinaziz.de/)'})
     with urlopen(request, timeout=100) as response:
         return json.load(response)
+
+
+# Berlin's public green space register (dl-de-zero-2.0). A public site is
+# evidence about its grounds only, not about the access rules for any table.
+def public_grounds(cache):
+    for layer, label in [('spielplaetze', 'playground'), ('gruenanlagen', 'green space')]:
+        if cache:
+            data = json.loads((cache / f'{layer}.json').read_text())
+        else:
+            url = ('https://gdi.berlin.de/services/wfs/gruenanlagen?service=WFS&version=2.0.0'
+                   f'&request=GetFeature&typeNames=gruenanlagen:{layer}&outputFormat=application/json&srsName=EPSG:4326')
+            with urlopen(url, timeout=100) as response:
+                data = json.load(response)
+        if len(data['features']) != int(data['numberMatched']) or len(data['features']) < 1500:
+            raise ValueError(f'Incomplete Berlin register: {layer}')
+        yield label, geo.STRtree([shape(f['geometry']) for f in data['features']
+                                  if f['properties']['widmung'] == 'gewidmet'])
 
 
 # Locally scaled coordinates for nearest-street and proximity comparisons only.
@@ -74,7 +92,7 @@ class Context(osmium.SimpleHandler):
         self.areas.append((shape, kind, t.get('name'), t.get('fee')))
 
 
-def build(osm, context):
+def build(osm, context, grounds):
     areas = geo.STRtree([a[0] for a in context.areas])
     streets = geo.STRtree([s[0] for s in context.streets])
     records = []
@@ -110,6 +128,11 @@ def build(osm, context):
                    ground=t.get('surface'), checked=t.get('check_date'), indoor=t.get('indoor'))
         if school:
             rec['school'] = True
+        if access != 'restricted':
+            for label, polygons in grounds:
+                if polygons.query(pt, predicate='within').size:
+                    rec['grounds'] = label
+                    break
         if t.get('wikimedia_commons', '').startswith('File:'):
             rec['commons'] = t['wikimedia_commons'][5:]
         if 'panoramax' in t:
@@ -128,11 +151,13 @@ if __name__ == '__main__':
         raise ValueError('Check the Overpass response before replacing the snapshot')
     context = Context()
     context.apply_file(sys.argv[1], locations=True)
-    tables = build(data, context)
+    grounds = list(public_grounds(Path(sys.argv[3]) if len(sys.argv) > 3 else None))
+    tables = build(data, context, grounds)
     dest = Path(__file__).resolve().parents[1] / 'public' / 'berlin-tables.json'
     with dest.open('w') as f:
         f.write('{"source":"© OpenStreetMap contributors · https://www.openstreetmap.org/copyright",')
         f.write('"license":"ODbL 1.0 · https://opendatacommons.org/licenses/odbl/1-0/",')
+        f.write('"groundsSource":"Berlin Grünanlagenbestand · dl-de-zero-2.0 · https://gdi.berlin.de/services/wfs/gruenanlagen",')
         f.write('"asOf":"' + data['osm3s']['timestamp_osm_base'][:10] + '","tables":[\n')
         f.write(',\n'.join(json.dumps(t, ensure_ascii=False, separators=(',', ':')) for t in tables))
         f.write('\n]}\n')
