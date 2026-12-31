@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTravelTimes } from "@/hooks/useTravelTimes";
 import type { UserLocation } from "@/hooks/useUserLocation";
 import { distanceLabel, metres } from "@/lib/nearby";
-import { accessLabel, filterTables, guide, photoNote, siteNote, tableFacts, tableFilters, tableName, tablePhoto, type TableAccess, type Table, type TableFilter } from "@/lib/tables";
+import { accessLabel, filterTables, guide, photoNote, siteNote, tableColors, tableFacts, tableFilters, tableName, tablePhoto, type TableAccess, type Table, type TableFilter } from "@/lib/tables";
 import { MapView } from "./MapView";
 import { TravelBadge } from "./TravelBadge";
 import { VenueIcon } from "./VenueIcon";
@@ -108,7 +108,13 @@ export function TableExplorer({ mapboxToken, userLocation, origin, focusUser, lo
         </select>
       </div>
       {list ? <p className="mt-2 text-xs text-slate-600">Straight-line distance from {origin.isDefault ? "Berlin center" : "your location"}. Check signs on site.</p>
-        : <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] font-medium"><span className="text-[#00745a]">● Public</span><span className="text-slate-600">● Unknown</span>{access === "all" && <span className="text-[#a84920]">● Restricted</span>}</div>}
+        : <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold">
+          {(["public", "unknown", "restricted"] as const).map(key => (key !== "restricted" || access === "all") && (
+            <span key={key} style={{ color: tableColors[key] }} className="flex items-center gap-1 capitalize">
+              <span className="size-3 rounded-full border border-white bg-current ring-1 ring-teal-950" />{key}
+            </span>
+          ))}
+        </div>}
       {snapshot && <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-600">
         <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
         <a className="underline" href="/berlin-tables.json" download>ODbL · {snapshot.asOf}</a>
